@@ -1,17 +1,17 @@
 # -*- coding: utf-8 -*-
-"""网易游戏运营岗 · 人岗适配度评估器
+"""网易运营岗适配度评估器（双岗版）
 
-作业目标：输入一个人的自述信息，输出其与「网易游戏运营岗」的适配分数、
-等级、短板建议，并用朴素贝叶斯分类器给出独立预测。
+输入一次能力自评（9 项，0-5 分），分别输出：
+  - 岗位 A 广告行业运营（广告投放）的适配总分 / 等级 / 短板建议
+  - 岗位 B 新媒体内容运营的适配总分 / 等级 / 短板建议
+  - 两个岗位的对比结论：哪一类更适合
 
-两条技术路线（都在本文件内，零第三方依赖）：
-  1. 规则加权评分卡  —— 依据 5 条网易官方 JD 的词频统计确定权重
-  2. 朴素贝叶斯分类器 —— 从评分卡生成的标注样本中学习，再做预测
+两个岗位共用输入项，但各有独立评分卡与独立分类器，避免混合稀释。
 
 运行方式：
   python job_fit.py --demo      演示模式：评估 3 个预设人物
   python job_fit.py             交互模式：逐题输入 0-5 分
-  python job_fit.py --analyze   只跑 JD 关键词统计（需 jd_keyword_analysis.py）
+  python job_fit.py --analyze   只跑 JD 关键词统计
 """
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ import csv
 import math
 import random
 import sys
-from collections import Counter, defaultdict
+from collections import Counter
 from pathlib import Path
 
 try:
@@ -30,78 +30,85 @@ except AttributeError:
     pass
 
 BASE = Path(__file__).resolve().parent
-SAMPLE_CSV = BASE / "training_samples.csv"
+SAMPLE_A = BASE / "training_samples_A.csv"
+SAMPLE_B = BASE / "training_samples_B.csv"
 
 # ---------------------------------------------------------------------------
-# 评分卡：维度、权重、题面、0-5 分评分锚点
-# 权重来源：jd_keyword_analysis.py 的实测词频 + 覆盖 JD 数 + 岗位本质判断
+# 统一输入维度（9 项）。用户只填一次，两套评分卡各取其中 6 项计分。
 # ---------------------------------------------------------------------------
 DIMENSIONS = [
-    {
-        "key": "plan",
-        "name": "活动策划与商业化",
-        "weight": 25,
-        "question": "你策划过多少完整的活动 / 商业化项目？",
-        "rubric": "0=没听说过；1=课程案例；2=参与过校园活动；3=协助落地过；"
-                  "4=独立负责过小型活动；5=有游戏行业完整项目落地经验",
-    },
-    {
-        "key": "data",
-        "name": "数据分析与指标意识",
-        "weight": 22,
-        "question": "你用数据复盘和工具分析的熟练度如何？",
-        "rubric": "0=不会；1=只看截图数据；2=会用 Excel 做表；3=会做数据复盘；"
-                  "4=会 SQL/BI 独立分析；5=做过 A/B 实验或效果归因",
-    },
-    {
-        "key": "user",
-        "name": "用户运营与社区",
-        "weight": 18,
-        "question": "你有用户分层、社区运营或内容触达的经历吗？",
-        "rubric": "0=没有；1=了解概念；2=管过社群；3=做过内容分发；"
-                  "4=做过用户分层与精细化触达；5=独立 owner 过用户运营闭环",
-    },
-    {
-        "key": "game",
-        "name": "游戏理解与热情",
-        "weight": 15,
-        "question": "你的游戏涉猎广度和玩家视角理解程度？",
-        "rubric": "0=不玩游戏；1=偶尔玩；2=玩过1款；3=深度玩过2-3款；"
-                  "4=熟悉某品类生态；5=多年玩家且能分析玩家心理",
-    },
-    {
-        "key": "comm",
-        "name": "沟通协作与项目推动",
-        "weight": 12,
-        "question": "你推动跨团队协作落地项目的能力如何？",
-        "rubric": "0=怕沟通；1=只做分工内的事；2=能配合队友；3=主动同步进度；"
-                  "4=协调过多方资源；5=独立推动过跨部门项目",
-    },
-    {
-        "key": "ai",
-        "name": "AI 工具应用",
-        "weight": 8,
-        "question": "你用大模型 / Prompt / AIGC 解决业务问题的熟练度？",
-        "rubric": "0=没用过；1=偶尔聊天；2=会写简单 Prompt；3=用于内容生产；"
-                  "4=有可量化落地案例；5=搭过 Agent 工作流",
-    },
+    {"key": "data", "name": "数据分析与Excel",
+     "question": "你的数据整理与分析能力（Excel / 数据透视表 / VLOOKUP / SQL / Python）？",
+     "rubric": "0=不会；1=会简单表格；2=会筛选排序；3=会透视表；4=会VLOOKUP+统计函数并做复盘；5=会SQL/Python做归因分析"},
+    {"key": "ad", "name": "广告投放平台实操",
+     "question": "你操作广告投放平台（巨量引擎 / 腾讯广告 / 快手）的熟练度？",
+     "rubric": "0=没听过；1=知道名字；2=看过后台；3=搭过计划；4=独立操作过账户（出价/定向/启停）；5=多平台实操+盯盘调优经验"},
+    {"key": "social", "name": "新媒体账号运营",
+     "question": "你运营小红书 / 抖音 / 视频号账号的经验？",
+     "rubric": "0=没做过；1=了解玩法；2=帮忙打理过；3=独立运营过账号；4=有选题热点方法论；5=做出过有传播量的内容"},
+    {"key": "content", "name": "内容文案与素材",
+     "question": "你的文案写作与素材制作（Canva / 稿定 / PS / 剪映）能力？",
+     "rubric": "0=没接触；1=能写短句；2=会写文案；3=会用工具做图/剪片；4=能独立产出图文笔记；5=有作品集且能二创"},
+    {"key": "ai", "name": "AI工具应用",
+     "question": "你用大模型 / AIGC 辅助工作的熟练度？",
+     "rubric": "0=没用过；1=偶尔聊天；2=会写Prompt；3=用于文案/素材；4=用于数据分析+内容生产；5=有可量化AI落地案例"},
+    {"key": "industry", "name": "行业认知与用户洞察",
+     "question": "你对行业与用户的理解深度（效果广告 / B端SaaS / 行业用户）？",
+     "rubric": "0=不了解；1=知道概念；2=关注过行业；3=熟悉一个赛道用户；4=能分析用户特点；5=能提出行业洞察"},
+    {"key": "comm", "name": "沟通协作与执行力",
+     "question": "你的沟通协作、责任心与执行效率如何？",
+     "rubric": "0=怕沟通；1=只做分工内；2=能配合；3=主动同步；4=协调过多方；5=独立推动过项目"},
+    {"key": "bg", "name": "专业与学历背景",
+     "question": "你的学历与专业（背景项，不计分，用于门槛提示）？",
+     "rubric": "0=其他；1=相关课程；2=专科相关；3=本科相关；4=本科新闻/传媒/广告/统计等优先专业；5=研究生优先专业"},
+    {"key": "commit", "name": "实习投入度",
+     "question": "你能投入的实习时长与每周出勤（背景项，不计分）？",
+     "rubric": "0=无法实习；1=不足1个月；2=1-2个月；3=3个月每周4天；4=3-6个月每周5天；5=6个月以上全勤"},
 ]
 
-GRADES = [
-    (85, "A", "高度适配"),
-    (70, "B", "较适配"),
-    (55, "C", "一般适配"),
-    (0, "D", "暂不适配"),
-]
-
-ADVICE = {
-    "plan": "补活动策划：拿一个真实产品做一份活动方案，写清目标人群、玩法、节奏和复盘指标。",
-    "data": "补数据能力：先练 Excel 透视表，再学基础 SQL，尝试对一份活动数据做复盘。",
-    "user": "补用户运营：运营一个内容账号或社群，记录用户分层和触达效果。",
-    "game": "补游戏理解：选一款目标公司的产品深度体验，写一份玩家视角的体验分析。",
-    "comm": "补协作经历：在校内项目里主动承担协调角色，练习同步与推进。",
-    "ai": "补 AI 工具：把大模型用在资料整理、文案生成、文本分析上，留下案例记录。",
+# ---------------------------------------------------------------------------
+# 两套评分卡：权重来自 jd_keyword_analysis.py 的实测词频 + 岗位本质判断。
+# 背景项（专业背景、实习投入）不参与加权，只作门槛提示。
+# ---------------------------------------------------------------------------
+SCORE_CARDS = {
+    "A": {
+        "title": "岗位 A · 广告行业运营（广告投放）",
+        "unit": "网易云音乐 · 杭州 · 实习",
+        "weights": {
+            "ad": 25, "data": 24, "industry": 16,
+            "content": 15, "comm": 12, "ai": 8,
+        },
+        "advice": {
+            "ad": "补投放实操：注册巨量引擎/腾讯广告后台，用模拟账户搭一条计划，写清定向、出价、启停逻辑。",
+            "data": "补数据能力：练数据透视表与 VLOOKUP，再学基础 SQL，对一份投放数据做复盘。",
+            "industry": "补行业认知：选网服/电商/游戏一个赛道，跟踪其广告投放打法并写分析。",
+            "content": "补素材能力：用 Canva/剪映做一版广告素材，记录驳回原因与优化方向。",
+            "comm": "补协作经历：在校内项目里主动同步进度、协调资源。",
+            "ai": "补 AI 工具：把大模型用在数据分析、文案产出、素材创意上，留案例记录。",
+        },
+        "threshold_note": "JD 门槛：本科及以上在读；新闻传播等专业优先；可连续实习 3 个月以上。",
+    },
+    "B": {
+        "title": "岗位 B · 新媒体内容运营实习生",
+        "unit": "网易智邮 · 北京 · 实习",
+        "weights": {
+            "social": 28, "content": 24, "industry": 16,
+            "ai": 14, "comm": 12, "data": 6,
+        },
+        "advice": {
+            "social": "补账号运营：开一个小红书或抖音账号，连续更新 20 条内容，记录选题与热点捕捉过程。",
+            "content": "补内容能力：练文案与作图，产出 10 篇图文笔记形成作品集。",
+            "industry": "补行业认知：了解 B 端企业服务/SaaS，跟踪一个 ToB 品牌的新媒体打法。",
+            "ai": "补 AI 工具：用 AI 辅助选题、资料整理、文案创作，留可展示案例。",
+            "comm": "补协作经历：在校内项目里练习沟通表达与进度同步。",
+            "data": "补数据能力：学会看账号后台数据，做一份内容复盘表。",
+        },
+        "threshold_note": "JD 门槛：全日制本科及以上；新闻/传媒/中文专业优先；实习 4-6 个月、每周出勤 5 天。",
+    },
 }
+
+GRADES = [(85, "A", "高度适配"), (70, "B", "较适配"),
+          (55, "C", "一般适配"), (0, "D", "暂不适配")]
 
 
 def grade_of(total: float) -> tuple[str, str]:
@@ -111,31 +118,26 @@ def grade_of(total: float) -> tuple[str, str]:
     return "D", "暂不适配"
 
 
-def rule_score(scores: dict[str, int]) -> tuple[float, str, str]:
-    """按权重把 0-5 分换算成百分制总分，并给出等级。"""
-    total = sum(d["weight"] * scores[d["key"]] / 5 for d in DIMENSIONS)
+def rule_score(scores: dict[str, int], card_key: str) -> tuple[float, str, str]:
+    weights = SCORE_CARDS[card_key]["weights"]
+    total = sum(w * scores[k] / 5 for k, w in weights.items())
     code, label = grade_of(total)
     return round(total, 1), code, label
 
 
-def weaknesses(scores: dict[str, int]) -> list[tuple[str, float]]:
-    """按「失分 = 权重 × (5 - 得分)/5」排序，找出最该补的 2 项。
-
-    返回 (维度 key, 失分)，便于同时取中文名与建议文案。
-    """
-    loss = [(d["key"], d["weight"] * (5 - scores[d["key"]]) / 5)
-            for d in DIMENSIONS]
+def weaknesses(scores: dict[str, int], card_key: str) -> list[tuple[str, float]]:
+    weights = SCORE_CARDS[card_key]["weights"]
+    loss = [(k, w * (5 - scores[k]) / 5) for k, w in weights.items()]
     return sorted(loss, key=lambda x: -x[1])[:2]
 
 
 # ---------------------------------------------------------------------------
-# 朴素贝叶斯分类器（纯标准库实现）
-# 特征：6 个维度的 0-5 分；标签：A/B/C/D 四个等级
+# 朴素贝叶斯分类器（纯标准库），每个岗位独立训练一个
 # ---------------------------------------------------------------------------
 class NaiveBayes:
     def __init__(self):
         self.priors: dict[str, float] = {}
-        self.likelihood: dict[str, dict[int, dict[int, float]]] = {}
+        self.likelihood: dict[str, list[dict[int, float]]] = {}
         self.classes: list[str] = []
 
     def fit(self, X: list[tuple[int, ...]], y: list[str]) -> None:
@@ -150,10 +152,8 @@ class NaiveBayes:
             per_feature = []
             for j in range(len(X[0])):
                 freq = Counter(X[i][j] for i in idx)
-                # 拉普拉斯平滑：特征值域 0-5 共 6 种
-                probs = {v: (freq.get(v, 0) + 1) / (n_c + 6)
-                         for v in range(6)}
-                per_feature.append(probs)
+                per_feature.append({v: (freq.get(v, 0) + 1) / (n_c + 6)
+                                    for v in range(6)})
             self.likelihood[c] = per_feature
 
     def predict_log_probs(self, x: tuple[int, ...]) -> dict[str, float]:
@@ -166,114 +166,117 @@ class NaiveBayes:
         return out
 
     def predict(self, x: tuple[int, ...]) -> str:
-        log_probs = self.predict_log_probs(x)
-        best = max(log_probs, key=log_probs.get)
-        # 把 log 概率转成可解释的相对概率
-        return best
+        return max(self.predict_log_probs(x), key=self.predict_log_probs(x).get)
 
 
-def feature_vector(scores: dict[str, int]) -> tuple[int, ...]:
-    return tuple(scores[d["key"]] for d in DIMENSIONS)
+def feature_keys(card_key: str) -> list[str]:
+    return list(SCORE_CARDS[card_key]["weights"].keys())
 
 
-def generate_training_data(per_grade: int = 60,
-                           seed: int = 20261217) -> tuple[list, list, list, list]:
-    """用评分卡生成带标签样本，固定随机种子保证可复现。
+def feature_vector(scores: dict[str, int], card_key: str) -> tuple[int, ...]:
+    return tuple(scores[k] for k in feature_keys(card_key))
 
-    学术诚实说明：这些是「教学用合成样本」，标签来自规则评分卡，不是真实录用结果。
-    分类器学到的是评分卡逻辑的近似，用于演示监督学习流程，不能代表真实招聘决策。
-    """
+
+def generate_training_data(card_key: str, path: Path,
+                           per_grade: int = 60, seed: int = 20261217):
+    """用该岗位评分卡生成带标签样本。标签来自规则评分卡，非真实录用结果。"""
     rng = random.Random(seed)
-    buckets: dict[str, list] = defaultdict(list)
-    need = {code for _, code, _ in GRADES}
-    for _ in range(6000):
-        # 混合三种采样倾向，保证高分段也有足够样本
+    keys = feature_keys(card_key)
+    all_keys = [d["key"] for d in DIMENSIONS]
+    buckets: dict[str, list] = {code: [] for _, code, _ in GRADES}
+    for _ in range(8000):
         bias = rng.choice(["low", "mid", "mid", "high"])
         lo, hi = {"low": (0, 2), "mid": (2, 4), "high": (3, 5)}[bias]
-        scores = {d["key"]: rng.randint(lo, hi) for d in DIMENSIONS}
-        total, code, _ = rule_score(scores)
+        scores = {k: rng.randint(lo, hi) for k in all_keys}
+        scores_vec = tuple(scores[k] for k in keys)
+        _, code, _ = rule_score(scores, card_key)
         if len(buckets[code]) < per_grade:
-            buckets[code].append((feature_vector(scores), code, total))
-        if all(len(buckets[c]) >= per_grade for c in need):
+            buckets[code].append(scores_vec)
+        if all(len(v) >= per_grade for v in buckets.values()):
             break
 
     train_X, train_y, test_X, test_y = [], [], [], []
-    with SAMPLE_CSV.open("w", encoding="utf-8-sig", newline="") as f:
+    with path.open("w", encoding="utf-8-sig", newline="") as f:
         writer = csv.writer(f)
-        header = [d["key"] for d in DIMENSIONS] + ["total", "grade", "split"]
-        writer.writerow(header)
+        writer.writerow(keys + ["grade", "split"])
         for code in sorted(buckets):
-            rows = buckets[code]
-            for i, (vec, label, total) in enumerate(rows):
+            for i, vec in enumerate(buckets[code]):
                 split = "test" if i >= per_grade - 15 else "train"
-                writer.writerow(list(vec) + [total, label, split])
+                writer.writerow(list(vec) + [code, split])
                 if split == "train":
-                    train_X.append(vec)
-                    train_y.append(label)
+                    train_X.append(vec); train_y.append(code)
                 else:
-                    test_X.append(vec)
-                    test_y.append(label)
+                    test_X.append(vec); test_y.append(code)
     return train_X, train_y, test_X, test_y
 
 
-def train_and_evaluate():
-    train_X, train_y, test_X, test_y = generate_training_data()
-    clf = NaiveBayes()
-    clf.fit(train_X, train_y)
-    correct = sum(clf.predict(x) == y for x, y in zip(test_X, test_y))
-    acc = correct / len(test_y) if test_y else 0.0
-    return clf, acc, len(train_X), len(test_X)
+def train_classifiers():
+    trained = {}
+    for key, path in (("A", SAMPLE_A), ("B", SAMPLE_B)):
+        train_X, train_y, test_X, test_y = generate_training_data(key, path)
+        clf = NaiveBayes()
+        clf.fit(train_X, train_y)
+        correct = sum(clf.predict(x) == y for x, y in zip(test_X, test_y))
+        acc = correct / len(test_y) if test_y else 0.0
+        trained[key] = (clf, acc, len(train_X), len(test_X))
+    return trained
 
 
-# ---------------------------------------------------------------------------
-# 报告输出
-# ---------------------------------------------------------------------------
-def evaluate(name: str, scores: dict[str, int], clf: NaiveBayes,
-             test_acc: float) -> None:
-    total, code, label = rule_score(scores)
-    weak = weaknesses(scores)
-    vec = feature_vector(scores)
-
-    print("=" * 64)
-    print(f"人岗适配度评估报告 · 网易游戏运营岗")
-    print(f"评估对象：{name}")
-    print("=" * 64)
-    print("【一、规则加权评分卡】")
-    for d in DIMENSIONS:
-        s = scores[d["key"]]
-        contribution = d["weight"] * s / 5
+def card_report(name: str, scores: dict[str, int], key: str,
+                clf: NaiveBayes, acc: float) -> tuple[float, str]:
+    card = SCORE_CARDS[key]
+    total, code, label = rule_score(scores, key)
+    print(f"  【{card['title']}】{card['unit']}")
+    for k, w in card["weights"].items():
+        s = scores[k]
         bar = "#" * s + "." * (5 - s)
-        print(f"  {d['name']:<12} {bar} {s}/5  权重{d['weight']}%  贡献{contribution:.1f}")
-    print(f"  {'总分':<12} {total:.1f} / 100")
-    print(f"  {'等级':<12} {code}（{label}）")
-    print("  最该补的两项：")
-    name_by_key = {d["key"]: d["name"] for d in DIMENSIONS}
-    for key, loss in weak:
-        print(f"    - {name_by_key[key]}（失分 {loss:.1f}）：{ADVICE[key]}")
+        name_k = next(d["name"] for d in DIMENSIONS if d["key"] == k)
+        print(f"    {name_k:<16}{bar} {s}/5  权重{w}%  贡献{w * s / 5:.1f}")
+    print(f"    总分 {total:.1f}/100   等级 {code}（{label}）")
 
-    print()
-    print("【二、朴素贝叶斯分类器】")
-    pred = clf.predict(vec)
-    log_probs = clf.predict_log_probs(vec)
-    # softmax 转相对概率，便于人读
+    name_by_key = {d["key"]: d["name"] for d in DIMENSIONS}
+    print("    最该补的两项：")
+    for k, loss in weaknesses(scores, key):
+        print(f"      - {name_by_key[k]}（失分 {loss:.1f}）：{card['advice'][k]}")
+    print(f"    门槛提示：{card['threshold_note']}")
+
+    pred = clf.predict(feature_vector(scores, key))
+    log_probs = clf.predict_log_probs(feature_vector(scores, key))
     mx = max(log_probs.values())
     exps = {c: math.exp(v - mx) for c, v in log_probs.items()}
     denom = sum(exps.values())
-    prob_str = " | ".join(f"{c} {exps[c] / denom * 100:.1f}%"
-                          for c in sorted(exps))
-    print(f"  测试集准确率：{test_acc * 100:.1f}%")
-    print(f"  各类别概率：{prob_str}")
-    print(f"  预测等级：{pred}（{[lab for _, c, lab in GRADES if c == pred][0]}）")
-    print(f"  两法一致性：{'一致' if pred == code else '不一致（需人工复核）'}")
+    prob_str = " | ".join(f"{c} {exps[c] / denom * 100:.1f}%" for c in sorted(exps))
+    print(f"    分类器：测试准确率 {acc * 100:.1f}%  概率 {prob_str}  预测 {pred}"
+          f"  {'一致' if pred == code else '不一致→人工复核'}")
+    return total, code
+
+
+def evaluate(name: str, scores: dict[str, int], trained: dict) -> None:
+    print("=" * 72)
+    print(f"适配度评估报告 · {name}")
+    print("=" * 72)
+    results = {}
+    for key in ("A", "B"):
+        clf, acc, _, _ = trained[key]
+        results[key] = card_report(name, scores, key, clf, acc)
+        print()
+    diff = results["A"][0] - results["B"][0]
+    better = "广告投放岗（A）" if diff > 0 else "新媒体内容运营岗（B）" if diff < 0 else "两岗相当"
+    print(f"  【对比结论】同一份能力在两岗的适配差为 {abs(diff):.1f} 分，更适合：{better}")
+    if abs(diff) < 5:
+        print("  两岗得分接近，建议结合兴趣与城市（杭州/北京）选择。")
 
 
 DEMO_PEOPLE = [
-    ("新闻学同学（无相关实习）",
-     {"plan": 2, "data": 2, "user": 2, "game": 2, "comm": 3, "ai": 3}),
-    ("游戏社区运营实习生",
-     {"plan": 4, "data": 4, "user": 4, "game": 5, "comm": 4, "ai": 4}),
-    ("数据分析强但缺少游戏热情",
-     {"plan": 2, "data": 5, "user": 1, "game": 1, "comm": 3, "ai": 4}),
+    ("新闻学同学（无投放/账号经验）",
+     {"data": 2, "ad": 0, "social": 2, "content": 3, "ai": 3,
+      "industry": 1, "comm": 3, "bg": 4, "commit": 3}),
+    ("有广告公司实习的同学",
+     {"data": 4, "ad": 4, "social": 2, "content": 3, "ai": 3,
+      "industry": 4, "comm": 4, "bg": 3, "commit": 4}),
+    ("独立运营过小红书账号的同学",
+     {"data": 2, "ad": 0, "social": 5, "content": 4, "ai": 4,
+      "industry": 3, "comm": 4, "bg": 4, "commit": 4}),
 ]
 
 
@@ -284,13 +287,12 @@ def interactive_input() -> dict[str, int]:
         print(f"\n{d['question']}")
         print(f"  参考：{d['rubric']}")
         raw = input("  得分 0-5：").strip()
-        val = int(raw) if raw.isdigit() and 0 <= int(raw) <= 5 else 0
-        scores[d["key"]] = val
+        scores[d["key"]] = int(raw) if raw.isdigit() and 0 <= int(raw) <= 5 else 0
     return scores
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="网易游戏运营岗适配度评估器")
+    parser = argparse.ArgumentParser(description="网易运营岗适配度评估器（双岗版）")
     parser.add_argument("--demo", action="store_true", help="演示模式：评估 3 个预设人物")
     parser.add_argument("--analyze", action="store_true", help="运行 JD 关键词统计")
     args = parser.parse_args()
@@ -300,18 +302,18 @@ def main() -> None:
         kw_main()
         return
 
-    clf, acc, n_train, n_test = train_and_evaluate()
-    print(f"分类器训练完成：训练集 {n_train} 条，测试集 {n_test} 条")
+    trained = train_classifiers()
+    print("分类器训练完成：")
+    for key in ("A", "B"):
+        _, acc, n_train, n_test = trained[key]
+        print(f"  岗位 {key}：训练集 {n_train} 条，测试集 {n_test} 条，准确率 {acc * 100:.1f}%")
     print()
 
     if args.demo:
         for name, scores in DEMO_PEOPLE:
-            evaluate(name, scores, clf, acc)
-            print()
+            evaluate(name, scores, trained)
     else:
-        scores = interactive_input()
-        print()
-        evaluate("本人", scores, clf, acc)
+        evaluate("本人", interactive_input(), trained)
 
 
 if __name__ == "__main__":
