@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>《阴阳师》视频爆款概率分类器 · 基于真实数据</title>
+<style>
+:root{
+  --paper:#f6f3ec; --card:#ffffff; --ink:#232936; --ink2:#5b6472; --ink3:#8b93a0;
+  --line:#e6e0d4; --line2:#d8d0c0;
+  --indigo:#2c4a7c; --indigo-soft:#eaf0f8;
+  --vermilion:#b23a2e; --vermilion-soft:#fbeeec;
+  --gold:#a9842e; --gold-soft:#f8f1df;
+  --jade:#2e7a68; --jade-soft:#e8f4f0;
+  --shadow:0 2px 14px rgba(44,40,28,.06),0 1px 3px rgba(44,40,28,.04);
+  --r:14px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family:"PingFang SC","Microsoft YaHei","Hiragino Sans GB",system-ui,sans-serif;
+  background:var(--paper); color:var(--ink); line-height:1.6;
+  background-image:radial-gradient(rgba(169,132,46,.045) 1px,transparent 1px);
+  background-size:22px 22px;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:1180px;margin:0 auto;padding:0 22px 72px}
+
+/* Header */
+header{
+  position:relative; padding:44px 0 30px; border-bottom:1px solid var(--line);
+  margin-bottom:28px;
+}
+header::after{content:"";position:absolute;left:0;bottom:-1px;width:120px;height:2px;background:var(--vermilion)}
+.brand{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+.seal{
+  width:44px;height:44px;border-radius:10px;background:var(--vermilion);color:#fff;
+  display:grid;place-items:center;font-family:"Songti SC","STSong",serif;
+  font-size:22px;font-weight:700;letter-spacing:0;box-shadow:0 3px 10px rgba(178,58,46,.28);
+  flex:none;
+}
+.eyebrow{font-size:12px;letter-spacing:.16em;color:var(--gold);font-weight:600}
+h1{
+  font-family:"Songti SC","STSong","Noto Serif SC",serif;
+  font-size:30px;font-weight:700;letter-spacing:.03em;line-height:1.3;
+}
+.sub{color:var(--ink2);font-size:14px;margin-top:8px;max-width:760px}
+.badges{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.badge{
+  font-size:12px;padding:5px 12px;border-radius:999px;border:1px solid var(--line2);
+  background:var(--card);color:var(--ink2);display:inline-flex;align-items:center;gap:6px;
+}
+.badge b{color:var(--ink);font-weight:700}
+.badge.hot{background:var(--vermilion-soft);border-color:#f0d6d2;color:var(--vermilion)}
+.badge.hot b{color:var(--vermilion)}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--jade);display:inline-block}
+
+/* Tabs */
+.tabs{display:flex;gap:6px;border-bottom:1px solid var(--line);margin-bottom:24px;overflow-x:auto}
+.tab{
+  padding:10px 18px;font-size:14px;font-weight:600;color:var(--ink2);cursor:pointer;
+  border:none;background:none;border-bottom:2px solid transparent;white-space:nowrap;
+  transition:color .15s,border-color .15s;
+}
+.tab:hover{color:var(--ink)}
+.tab.active{color:var(--indigo);border-bottom-color:var(--indigo)}
+.view{display:none}
+.view.active{display:block;animation:fade .25s ease}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* Grid & cards */
+.grid{display:grid;gap:20px}
+.g-main{grid-template-columns:1.15fr .85fr;align-items:start}
+.card{
+  background:var(--card);border:1px solid var(--line);border-radius:var(--r);
+  box-shadow:var(--shadow);padding:24px;
+}
+.card h2{
+  font-family:"Songti SC","STSong",serif;font-size:19px;font-weight:700;
+  display:flex;align-items:center;gap:9px;margin-bottom:4px;
+}
+.card h2 .num{
+  font-family:system-ui,sans-serif;font-size:11px;font-weight:700;color:var(--gold);
+  background:var(--gold-soft);border:1px solid #efe3c4;border-radius:6px;padding:2px 7px;
+}
+.card .desc{font-size:12.5px;color:var(--ink3);margin-bottom:18px}
+.sec-title{font-size:13px;font-weight:700;color:var(--ink2);margin:20px 0 10px;
+  display:flex;align-items:center;gap:8px}
+.sec-title::before{content:"";width:3px;height:14px;background:var(--vermilion);border-radius:2px}
+
+/* Input */
+label.field{display:block;font-size:12.5px;font-weight:600;color:var(--ink2);margin-bottom:7px}
+textarea,input[type=text],input[type=number]{
+  width:100%;font:inherit;font-size:14px;color:var(--ink);
+  background:#fcfbf8;border:1px solid var(--line2);border-radius:10px;
+  padding:11px 13px;outline:none;transition:border-color .15s,box-shadow .15s;
+}
+textarea:focus,input:focus{border-color:var(--indigo);box-shadow:0 0 0 3px rgba(44,74,124,.1)}
+textarea{resize:vertical;min-height:66px}
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+.chip{
+  font-size:12px;padding:5px 11px;border-radius:8px;border:1px dashed var(--line2);
+  background:#fcfbf8;color:var(--ink2);cursor:pointer;transition:all .15s;
+}
+.chip:hover{border-color:var(--indigo);color:var(--indigo);background:var(--indigo-soft)}
+.btn{
+  margin-top:14px;width:100%;padding:12px;font:inherit;font-size:15px;font-weight:700;
+  color:#fff;background:var(--indigo);border:none;border-radius:10px;cursor:pointer;
+  box-shadow:0 3px 10px rgba(44,74,124,.22);transition:transform .1s,background .15s;
+}
+.btn:hover{background:#223c68}
+.btn:active{transform:translateY(1px)}
+.btn.ghost{background:transparent;color:var(--indigo);border:1px solid var(--line2);box-shadow:none}
+.btn.ghost:hover{background:var(--indigo-soft)}
+
+/* Result gauge */
+.result{
+  border:1px solid var(--line);border-radius:12px;background:#fcfbf8;padding:22px;
+  margin-top:18px;text-align:center;
+}
+.gauge-wrap{display:flex;align-items:center;justify-content:center;gap:24px;flex-wrap:wrap}
+.gauge{position:relative;width:164px;height:164px;flex:none}
+.gauge svg{transform:rotate(-90deg)}
+.gauge .pct{
+  position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+}
+.gauge .pct .v{font-size:38px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.gauge .pct .u{font-size:11px;color:var(--ink3);margin-top:6px;letter-spacing:.08em}
+.gauge-meta{text-align:left;min-width:160px}
+.level{display:inline-block;font-size:12px;font-weight:700;padding:4px 12px;border-radius:999px;margin-bottom:10px}
+.level.high{background:var(--vermilion-soft);color:var(--vermilion)}
+.level.mid{background:var(--gold-soft);color:var(--gold)}
+.level.low{background:var(--jade-soft);color:var(--jade)}
+.base-line{font-size:12.5px;color:var(--ink2);margin-bottom:6px}
+.base-line b{color:var(--ink)}
+.cmp{height:8px;background:#ece7dc;border-radius:999px;overflow:hidden;margin:6px 0 4px;position:relative}
+.cmp .fill{height:100%;border-radius:999px;transition:width .5s ease}
+.cmp .mark{position:absolute;top:-3px;width:2px;height:14px;background:var(--ink3)}
+.cmp-note{font-size:11px;color:var(--ink3)}
+
+/* Evidence list */
+.evidence{margin-top:6px;display:flex;flex-direction:column;gap:9px}
+.ev{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  border:1px solid var(--line);border-radius:10px;padding:10px 13px;background:#fff;
+}
+.ev .name{font-size:13.5px;font-weight:600;display:flex;align-items:center;gap:8px}
+.ev .name .tag{font-size:10px;color:var(--vermilion);background:var(--vermilion-soft);
+  padding:1px 6px;border-radius:5px;font-weight:700}
+.ev .stat{font-size:12px;color:var(--ink2);white-space:nowrap;font-variant-numeric:tabular-nums}
+.ev .stat b{color:var(--vermilion);font-size:13.5px}
+.none-ev{font-size:12.5px;color:var(--ink3);background:#fcfbf8;border:1px dashed var(--line2);
+  border-radius:10px;padding:12px;text-align:center}
+.formula{font-size:11.5px;color:var(--ink3);margin-top:12px;line-height:1.7}
+.formula code{background:#f0ece3;padding:1px 5px;border-radius:4px;font-size:11px;color:var(--ink2)}
+.trace{margin-top:12px}
+.trace summary{cursor:pointer;font-size:12.5px;color:var(--indigo);font-weight:600;user-select:none}
+.trace ul{margin:8px 0 0;padding-left:18px;font-size:12px;color:var(--ink2)}
+.trace li{margin-bottom:5px}
+.trace a{color:var(--indigo);text-decoration:none}
+.trace a:hover{text-decoration:underline}
+
+/* Metric mode */
+.tri{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:4px}
+.tri label{font-size:12px;color:var(--ink2);font-weight:600;display:block;margin-bottom:5px}
+.metric-out{margin-top:16px;border:1px solid var(--line);border-radius:12px;background:#fcfbf8;padding:18px}
+.metric-out .row{display:flex;justify-content:space-between;align-items:center;padding:7px 0;
+  border-bottom:1px dashed var(--line);font-size:13px}
+.metric-out .row:last-child{border:none}
+.metric-out .row span{color:var(--ink2)}
+.metric-out .row b{font-variant-numeric:tabular-nums}
+.verdict{display:inline-block;font-size:13px;font-weight:700;padding:4px 12px;border-radius:8px}
+.verdict.yes{background:var(--vermilion-soft);color:var(--vermilion)}
+.verdict.no{background:var(--jade-soft);color:var(--jade)}
+
+/* Stat tiles */
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;box-shadow:var(--shadow)}
+.tile .k{font-size:11.5px;color:var(--ink3);letter-spacing:.03em}
+.tile .v{font-size:25px;font-weight:800;margin-top:3px;font-variant-numeric:tabular-nums}
+.tile .s{font-size:11px;color:var(--ink3);margin-top:2px}
+.tile.a .v{color:var(--indigo)} .tile.b .v{color:var(--vermilion)}
+.tile.c .v{color:var(--gold)} .tile.d .v{color:var(--jade)}
+
+/* Bar chart */
+.bars{display:flex;flex-direction:column;gap:11px}
+.bar-row{display:grid;grid-template-columns:150px 1fr 54px;align-items:center;gap:12px;font-size:12.5px}
+.bar-row .lbl{color:var(--ink2);text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar-track{height:20px;background:#f0ece3;border-radius:6px;position:relative;overflow:hidden}
+.bar-fill{height:100%;border-radius:6px;background:linear-gradient(90deg,#3a5f96,#2c4a7c);
+  transition:width .6s ease;display:flex;align-items:center;justify-content:flex-end;padding-right:7px;
+  color:#fff;font-size:10.5px;font-weight:700}
+.bar-fill.hi{background:linear-gradient(90deg,#c95649,#b23a2e)}
+.bar-fill.mid{background:linear-gradient(90deg,#c9a44f,#a9842e)}
+.bar-fill.lo{background:linear-gradient(90deg,#5aa390,#2e7a68)}
+.bar-row .val{font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+.base-ref{position:absolute;top:0;bottom:0;width:2px;background:var(--vermilion);opacity:.7}
+
+/* Table */
+.tbl-tools{display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
+.tbl-tools input{max-width:260px}
+.tbl-tools .hint{font-size:12px;color:var(--ink3);margin-left:auto}
+.tbl-wrap{overflow:auto;max-height:460px;border:1px solid var(--line);border-radius:10px}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th{position:sticky;top:0;background:#f3efe6;color:var(--ink2);font-weight:700;text-align:left;
+  padding:10px 12px;border-bottom:1px solid var(--line2);white-space:nowrap;cursor:pointer;user-select:none}
+th:hover{color:var(--indigo)}
+td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:none}
+tr.hot-row{background:#fdf7f5}
+tr:hover td{background:#faf8f3}
+td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td .t-title{color:var(--ink);font-weight:600;display:block;max-width:420px}
+td a{color:var(--indigo);text-decoration:none;font-size:11px}
+td a:hover{text-decoration:underline}
+.pill{font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:5px;white-space:nowrap}
+.pill.y{background:var(--vermilion-soft);color:var(--vermilion)}
+.pill.n{background:#f0ece3;color:var(--ink3)}
+
+/* Eval boxes */
+.eval-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:8px}
+.eval-box{background:#fcfbf8;border:1px solid var(--line);border-radius:10px;padding:14px;text-align:center}
+.eval-box .v{font-size:22px;font-weight:800;color:var(--indigo);font-variant-numeric:tabular-nums}
+.eval-box .k{font-size:11.5px;color:var(--ink2);margin-top:2px}
+
+/* A line */
+.anno-list{display:flex;flex-direction:column;gap:10px;margin-top:10px}
+.anno-item{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:#fcfbf8}
+.anno-item .q{font-size:13px;font-weight:600;color:var(--ink)}
+.anno-item .m{font-size:11.5px;color:var(--ink3);margin-top:6px}
+.anno-item .m b{color:var(--ink2)}
+
+/* Notes */
+.notes{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.note-card h3{font-size:14.5px;font-weight:700;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.note-card h3::before{content:"";width:3px;height:15px;background:var(--indigo);border-radius:2px}
+.note-card ul{padding-left:18px;font-size:13px;color:var(--ink2)}
+.note-card li{margin-bottom:7px}
+.note-card li b{color:var(--ink)}
+.warn{background:var(--gold-soft);border:1px solid #efe3c4;border-radius:10px;padding:14px 16px;
+  font-size:12.5px;color:#6b5517;margin-top:18px;line-height:1.7}
+footer{margin-top:40px;padding-top:20px;border-top:1px solid var(--line);
+  font-size:12px;color:var(--ink3);display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+
+@media(max-width:900px){
+  .g-main,.notes{grid-template-columns:1fr}
+  .tiles,.eval-grid{grid-template-columns:repeat(2,1fr)}
+  .bar-row{grid-template-columns:110px 1fr 48px}
+}
+@media(max-width:560px){
+  h1{font-size:24px}
+  .tri{grid-template-columns:1fr}
+  .tiles,.eval-grid{grid-template-columns:repeat(2,1fr)}
+  .card{padding:18px}
+  .gauge-wrap{gap:14px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="brand">
+    <div class="seal">陰</div>
+    <div>
+      <div class="eyebrow">ONMYOJI · 基于真实数据的选题分析</div>
+      <h1>《阴阳师》视频爆款概率分类器</h1>
+    </div>
+  </div>
+  <p class="sub">输入一个视频选题，输出它成为爆款的概率 <b>XX%</b>。概率完全来自 <b>119 条真实 B 站视频</b>的点赞 / 评论 / 收藏统计，每一条都能拆解、追溯到具体真实样本 —— <b>不含大模型主观判断</b>。面向「网易游戏新媒体剪辑实习生」岗的选题策划场景。</p>
+  <div class="badges">
+    <span class="badge hot"><b id="b-n">119</b> 条真实视频</span>
+    <span class="badge"><b id="b-hot">24</b> 条真实爆款（热度前 20%）</span>
+    <span class="badge"><span class="dot"></span> 数据来源：B 站公开数据 · 采集于 <b id="b-date">—</b></span>
+    <span class="badge">纯统计 · 零第三方依赖 · 可复现</span>
+  </div>
+</header>
+
+<div class="tabs">
+  <button class="tab active" data-v="predict">选题爆款概率</button>
+  <button class="tab" data-v="metrics">真实指标分类</button>
+  <button class="tab" data-v="board">数据看板</button>
+  <button class="tab" data-v="method">方法与合规</button>
+</div>
+
+<!-- ============ 视图 1：选题爆款概率 ============ -->
+<div class="view active" id="v-predict">
+  <div class="grid g-main">
+    <div class="card">
+      <h2><span class="num">01</span>输入选题</h2>
+      <p class="desc">发布前就能看到的标题 + 脚本简介，分类器据此命中真实特征并计算概率。</p>
+      <label class="field" for="title">选题标题</label>
+      <textarea id="title" placeholder="例如：《阴阳师》新式神CG丨月夜之约（CV：钉宫理惠）"></textarea>
+      <label class="field" for="summary" style="margin-top:12px">脚本 / 简介（可选，输入后一起识别特征）</label>
+      <input type="text" id="summary" placeholder="可留空">
+      <div class="chips" id="demos"></div>
+      <button class="btn" id="go">计算爆款概率</button>
+
+      <div class="result" id="result" style="display:none">
+        <div class="gauge-wrap">
+          <div class="gauge">
+            <svg width="164" height="164" viewBox="0 0 164 164">
+              <circle cx="82" cy="82" r="70" fill="none" stroke="#ece7dc" stroke-width="14"/>
+              <circle id="arc" cx="82" cy="82" r="70" fill="none" stroke="#b23a2e" stroke-width="14"
+                      stroke-linecap="round" stroke-dasharray="439.8" stroke-dashoffset="439.8"
+                      style="transition:stroke-dashoffset .7s ease,stroke .3s"/>
+            </svg>
+            <div class="pct"><div class="v" id="pct-v">—</div><div class="u">成为爆款的概率</div></div>
+          </div>
+          <div class="gauge-meta">
+            <span class="level" id="level">—</span>
+            <div class="base-line">全样本真实基线 <b id="base-txt">—</b></div>
+            <div class="cmp"><div class="fill" id="cmp-fill"></div><div class="mark" id="cmp-mark"></div></div>
+            <div class="cmp-note">■ 本题概率　│ 基线 <span id="cmp-base">—</span></div>
+          </div>
+        </div>
+        <div class="sec-title" style="text-align:left">真实数据依据（命中特征 → 该类爆款率）</div>
+        <div class="evidence" id="evidence"></div>
+        <div class="formula" id="formula"></div>
+        <details class="trace" id="trace-box" style="display:none">
+          <summary>展开回溯：命中特征对应的真实爆款视频（可点开原视频核对）</summary>
+          <ul id="trace-list"></ul>
+        </details>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><span class="num">02</span>它怎么算的</h2>
+      <p class="desc">一句话：把「真实历史里同类选题的爆款率」合成当前概率。</p>
+      <div class="sec-title">① 什么叫「爆款」</div>
+      <p style="font-size:13px;color:var(--ink2)">119 条真实视频，把<b>点赞量、评论数、收藏量</b>各自归一化后求和得「热度分序」，取<b>前 20%（24 条）</b>为真实爆款。这是客观统计结果，不是谁拍脑袋定的。</p>
+      <div class="sec-title">② 8 类选题特征</div>
+      <p style="font-size:13px;color:var(--ink2)">从 119 条真实标题归纳出发布前即可观测的特征（官方CG、联动、抽卡、攻略、氪金挑战……），逐类统计「命中条数 / 其中爆款条数 / 爆款率」。</p>
+      <div class="sec-title">③ 合成概率</div>
+      <p style="font-size:13px;color:var(--ink2)">用<b>伯努利朴素贝叶斯</b>把「全样本基线 + 命中特征的真实频率」合成 P(爆款)，未命中特征则回落到基线。每个概率都能拆开指到具体特征与真实样本。</p>
+      <div class="sec-title">④ 真实表现（留一法）</div>
+      <div class="eval-grid" id="eval-grid"></div>
+      <p style="font-size:11.5px;color:var(--ink3);margin-top:10px">留一法：每条用其余 118 条真实数据训练、再预测自己，如实报告，不夸大。</p>
+      <div class="warn">老师口径：<b>「给一个选题，说它成为爆款的概率是 XX%，这是基于已有真实数据的，不是模型瞎说。」</b>本工具输出的每个百分数都来自真实互动数据统计，可逐条追溯；不调用大模型给选题打分。</div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 视图 2：真实指标分类 ============ -->
+<div class="view" id="v-metrics">
+  <div class="grid g-main">
+    <div class="card">
+      <h2><span class="num">03</span>真实指标分类</h2>
+      <p class="desc">对应老师演示的「把点赞之类的数据做分类」：给一条真实视频的三个互动指标，按 119 条真实分布算经验分位并判定是否爆款。</p>
+      <div class="tri">
+        <div><label class="field" for="m-like">点赞量</label><input type="number" id="m-like" value="256922" min="0"></div>
+        <div><label class="field" for="m-comment">评论数</label><input type="number" id="m-comment" value="22300" min="0"></div>
+        <div><label class="field" for="m-fav">收藏量</label><input type="number" id="m-fav" value="176475" min="0"></div>
+      </div>
+      <button class="btn" id="m-go">按真实数据分类</button>
+      <div class="metric-out" id="m-out" style="display:none">
+        <div class="row"><span>热度分序（三项归一化求和）</span><b id="mo-score">—</b></div>
+        <div class="row"><span>在 119 条真实数据中的经验分位</span><b id="mo-pct">—</b></div>
+        <div class="row"><span>真实爆款阈值（热度分序 ≥）</span><b id="mo-cut">—</b></div>
+        <div class="row"><span>按真实数据分类</span><span id="mo-verdict">—</span></div>
+        <div class="formula" style="margin-top:12px">经验分位 = 真实 119 条中热度分序不高于该值的比例；阈值 = 真实热度分序前 20% 的临界值。纯统计、非大模型。</div>
+      </div>
+    </div>
+    <div class="card">
+      <h2><span class="num">04</span>真实爆款样本速览</h2>
+      <p class="desc">热度分序最高的 6 条真实视频 —— 爆款线就是由这些真实数据划出来的。</p>
+      <div id="top-hot"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 视图 3：数据看板 ============ -->
+<div class="view" id="v-board">
+  <div class="tiles" id="tiles"></div>
+  <div class="grid g-main" style="margin-bottom:20px">
+    <div class="card">
+      <h2><span class="num">05</span>8 类选题的真实爆款率</h2>
+      <p class="desc">每类命中多少条真实视频、其中多少条爆款。红色虚线为全样本基线 <span id="bar-base"></span>。</p>
+      <div class="bars" id="bars"></div>
+    </div>
+    <div class="card">
+      <h2><span class="num">06</span>A 线：评论新闻跟进价值标注</h2>
+      <p class="desc">另一条线：454 条真实玩家评论逐条标注「有无新闻跟进价值」，判「有」44 条（9.7%）。</p>
+      <div class="eval-grid" style="grid-template-columns:repeat(3,1fr)" id="anno-tiles"></div>
+      <div class="sec-title">判「有」的样例（含待核实项）</div>
+      <div class="anno-list" id="anno-list"></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2><span class="num">07</span>119 条真实视频明细</h2>
+    <p class="desc">点击表头可排序；「真实爆款」为热度分序前 20% 的 24 条。点标题旁链接可回原视频核对。</p>
+    <div class="tbl-tools">
+      <input type="text" id="q" placeholder="搜索标题 / 简介 / 编号">
+      <select id="filt" style="font:inherit;font-size:13px;padding:10px 12px;border:1px solid var(--line2);border-radius:10px;background:#fcfbf8">
+        <option value="all">全部 119 条</option>
+        <option value="hot">仅真实爆款（24 条）</option>
+        <option value="cold">仅非爆款（95 条）</option>
+      </select>
+      <span class="hint" id="cnt"></span>
+    </div>
+    <div class="tbl-wrap">
+      <table id="tbl">
+        <thead><tr>
+          <th data-k="rank">#</th>
+          <th data-k="title">选题标题</th>
+          <th data-k="like" class="num">点赞量</th>
+          <th data-k="comment" class="num">评论数</th>
+          <th data-k="fav" class="num">收藏量</th>
+          <th data-k="score" class="num">热度分序</th>
+          <th data-k="date">发布</th>
+          <th data-k="is_hot">真实爆款</th>
+        </tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 视图 4：方法与合规 ============ -->
+<div class="view" id="v-method">
+  <div class="notes">
+    <div class="card note-card">
+      <h3>数据来源与合规</h3>
+      <ul>
+        <li><b>唯一数据对象</b>：B 站公开视频《阴阳师》相关 119 条，通过官方公开接口采集，含标题 / 简介 / 点赞 / 评论 / 收藏 / 播放 / 发布日期 / 原视频 URL。</li>
+        <li><b>采集时间</b>：<span id="m-date">—</span>；每条保留稳定编号（BV-0001 起）与原视频 URL，可回查原文。</li>
+        <li><b>脱敏</b>：UP 主以代号表示，不采集隐私字段；只取公开可见的互动量。</li>
+        <li><b>可更换数据</b>：改 <code>fetch_bilibili.py</code> 关键词或抓取量重跑，再运行 <code>build_ui.py</code> 即按新真实数据刷新本界面与概率。</li>
+      </ul>
+    </div>
+    <div class="card note-card">
+      <h3>算法与能力边界</h3>
+      <ul>
+        <li><b>算法</b>：热度分序（三项 min-max 归一化求和）→ 前 20% 定真实爆款 → 8 类特征真实爆款率 → 伯努利朴素贝叶斯合成概率。代码见 <code>爆款概率分类器.py</code>。</li>
+        <li><b>能</b>：给选题输出可追溯的爆款概率；给真实指标按经验分布分类；留一法验证；一键回溯命中样本。</li>
+        <li><b>不能</b>：不保证预测必然成真（留一法准确率约 66%）；不调用大模型打分；不替你完成人工标注、抽检核实与一致率计算。</li>
+        <li><b>立场</b>：概率是「基于历史真实数据的可能性估计」，不是「已证实事实」，也不是模型臆测。</li>
+      </ul>
+    </div>
+  </div>
+  <div class="warn" style="margin-top:20px"><b>关于 A / B 两条线</b>：本界面展示的是老师 12-23 定稿主线 <b>B 线（基于真实数据的爆款概率）</b>；A 线（454 条评论判「有无新闻跟进价值」，标注底稿 <code>data/标注结果_454条.csv</code>）保留为另一条可用线，数据不冲突。答辩交哪条按老师最终口径定。</div>
+</div>
+
+<footer>
+  <span>《阴阳师》视频爆款概率分类器 · 面向网易游戏新媒体剪辑实习生岗 · 基于 119 条真实 B 站数据</span>
+  <span id="f-date">数据采集 —</span>
+</footer>
+</div>
+
+<script>
+const DATA = {"meta": {"n": 119, "hot": 24, "base": 0.20168067226890757, "hot_ratio": 0.2, "hot_cut": 0.7675339118210305, "collected": "2026-12-23 11:28:24", "comment_total": 454, "comment_yes": 44, "comment_no": 410}, "features": {"官方CG/动画": ["CG", "动画剧场", "PV"], "联动": ["联动", "×", "X极乐", "X鬼灭", "X TV"], "主题曲/MV/同人曲": ["主题曲", "MV", "同人曲", "角色主题曲"], "抽卡欧非": ["抽卡", "蓝票", "百抽", "十连", "SP概率", "最欧", "非酋", "非洲阴阳师", "画符"], "氪金挑战": ["开局氪", "氪金", "氪3w", "氪5w", "氪7000", "氪1w", "氪8000", "挑战30天"], "攻略/攒资源/阵容": ["攻略", "勾玉", "获取", "魂土", "御魂", "阵容", "打法", "必练", "培养优先度", "屯屯鼠", "萌新", "新手", "教程", "养成", "黑蛋"], "式神鉴赏/情报": ["式神鉴赏", "皮肤情报", "新皮肤", "式神现状"], "玩梗/二创/鬼畜": ["假如", "鬼畜", "混剪", "吃鸡", "爆笑", "跳舞", "打死你", "逆天而行"]}, "p_x_given_hot": {"官方CG/动画": 0.8076923076923077, "联动": 0.07692307692307693, "主题曲/MV/同人曲": 0.15384615384615385, "抽卡欧非": 0.15384615384615385, "氪金挑战": 0.07692307692307693, "攻略/攒资源/阵容": 0.15384615384615385, "式神鉴赏/情报": 0.038461538461538464, "玩梗/二创/鬼畜": 0.11538461538461539}, "p_x_given_cold": {"官方CG/动画": 0.35051546391752575, "联动": 0.030927835051546393, "主题曲/MV/同人曲": 0.05154639175257732, "抽卡欧非": 0.16494845360824742, "氪金挑战": 0.07216494845360824, "攻略/攒资源/阵容": 0.36082474226804123, "式神鉴赏/情报": 0.12371134020618557, "玩梗/二创/鬼畜": 0.061855670103092786}, "feat_stat": {"官方CG/动画": {"n": 53, "hot": 20, "rate": 0.37735849056603776}, "联动": {"n": 3, "hot": 1, "rate": 0.3333333333333333}, "主题曲/MV/同人曲": {"n": 7, "hot": 3, "rate": 0.42857142857142855}, "抽卡欧非": {"n": 18, "hot": 3, "rate": 0.16666666666666666}, "氪金挑战": {"n": 7, "hot": 1, "rate": 0.14285714285714285}, "攻略/攒资源/阵容": {"n": 37, "hot": 3, "rate": 0.08108108108108109}, "式神鉴赏/情报": {"n": 11, "hot": 0, "rate": 0.0}, "玩梗/二创/鬼畜": {"n": 7, "hot": 2, "rate": 0.2857142857142857}}, "bounds": {"点赞量": [1015.0, 256922.0], "收藏量": [479.0, 176475.0], "评论数": [19.0, 50454.0]}, "metrics": ["点赞量", "收藏量", "评论数"], "real_scores": [2.4417765440666206, 2.1115646476351566, 2.082616708813124, 1.8916088221172294, 1.542946892833939, 1.2949125927184164, 1.2649932770769843, 1.2038265001301214, 1.1230022974932297, 1.1228722684380015, 1.110333689798523, 1.1098287584421418, 1.054950505124287, 1.0313861662037738, 1.0214592132587892, 0.9593687704928847, 0.8796647535943217, 0.86230049039191, 0.8619600894168464, 0.8556060144095621, 0.8498175707045323, 0.8359107939614034, 0.7758778185736686, 0.7675339118210305, 0.7605808438578898, 0.7229775371648869, 0.7216815818847825, 0.7034330987000346, 0.674355071397291, 0.6738279338212779, 0.6328232848532521, 0.6017604048344243, 0.598542753571555, 0.5958295638511987, 0.5734426931854252, 0.5451954245280246, 0.5429141827636574, 0.533386516576434, 0.5254197944097855, 0.5073551997356648, 0.5051353444369238, 0.5002292644152283, 0.4973694711828839, 0.4905518512588539, 0.4800059581081253, 0.4525031873267055, 0.4420425763191792, 0.43470715327119547, 0.4269345801690026, 0.42574020138130675, 0.4178360191358045, 0.41071034802769546, 0.3914955805241719, 0.3913621690849165, 0.37637048932092004, 0.3731415989220991, 0.37143845455707053, 0.3670923402455443, 0.3546201243076947, 0.3475068769746712, 0.3469209403772414, 0.338627750418718, 0.33540966506685366, 0.32028457837301844, 0.318336971511177, 0.31037554649703086, 0.30944091525188444, 0.30540695997363754, 0.3020602297137936, 0.29160035278226937, 0.28016625787560073, 0.2770335982872908, 0.2768832171522053, 0.2568914135128739, 0.25420041044332425, 0.24917605585524524, 0.24792010180581225, 0.23967766884969754, 0.23497581524085812, 0.23251501583611642, 0.23119466009490813, 0.22543545393116843, 0.2236217110021652, 0.2138945107723787, 0.21315979226743786, 0.21066356464188682, 0.20847261429381417, 0.2076331018891428, 0.20284240160188502, 0.20036172169924474, 0.19856424888793073, 0.17087793541975954, 0.17023504307227735, 0.1622792128181322, 0.14533130295701668, 0.13954823768901417, 0.13590712592644627, 0.13434553769243926, 0.13124381732860635, 0.12780391384681583, 0.12628360961557636, 0.12574862970661757, 0.09306919236300816, 0.09095881137368536, 0.08693973073772941, 0.0816927300151456, 0.07507896685751997, 0.06934656669319378, 0.06855885162258728, 0.05541867816302734, 0.053418023251290324, 0.04815776483519929, 0.047012931546901116, 0.046560668563981014, 0.03880639234734344, 0.03866238121734479, 0.02796256949857619, 0.02455085627591312, 0.006305418439932387], "videos": [{"id": "BV-0001", "bvid": "BV19441187Ds", "title": "《阴阳师》不知火CG | 离岛之歌（CV：东山奈央）", "summary": "殆尽枷锁，浴火而歌。“至今为止，谢谢你。我终于，自由了。”  关于阴阳师手游 ↓↓↓ https://www.biligame.com/detail/?id=80", "like": 256922, "comment": 22300, "fav": 176475, "play": 7095393, "coin": 215004, "share": 268150, "score": 2.4418, "rank": 1, "date": "2019-04-25", "url": "https://www.bilibili.com/video/BV19441187Ds", "is_hot": 1}, {"id": "BV-0002", "bvid": "BV1As411b7d4", "title": "【阴阳师X极乐净土】抽式神不如跳舞", "summary": "《阴阳师》×极乐净土，莹草妹子+神乐+美如画青行灯！\n \n 场景模型：阴阳师手游\n bone:呆喵挠琴\n camera/render:GRE\n 动作：yurie\n BGM：极乐净土", "like": 71705, "comment": 50454, "fav": 147494, "play": 5618294, "coin": 59203, "share": 70093, "score": 2.1116, "rank": 2, "date": "2016-09-30", "url": "https://www.bilibili.com/video/BV1As411b7d4", "is_hot": 1}, {"id": "BV-0003", "bvid": "BV1ug411G7dj", "title": "《阴阳师》全新动画剧场「天域篇·下篇」（CV：神谷浩史、小西克幸）", "summary": "「你总说你有一具坚韧的身体，但我却有一颗坚韧的心，如今这颗坚韧的心，我把它送给你。」 「无论何时，无论何地，当你想要找到我，你甚至都无需回头，我都会在这里等你。」 以最强的身体，怀抱着最强之心的勇气，阿修罗用尽了两人份的全力，狠狠地击向了那虚伪的光明—— 往昔的约定并未就此终结，完整的最终章剧情故事，请大人们前往游戏内的版本活动观看！扫地工也将在游戏内解锁后为大人们奉上完整剧情~ 「天域篇·上篇」指路：BV1Hf4y1s7sW  在此，扫地工感谢阴阳师大人一路以来对天域篇的期待、喜爱和支持！大人们的认可是我们一路前进的动力(๑•̀ㅂ•́)و✧ 这次也不要忘记给帝释天大人、阿修罗大人（和扫地工）【三连+转发】鼓励哦˚*̥(∗*⁰͈꒨⁰͈)*！  关于阴阳师手游 ↓↓↓ https://www.biligame.com/detail/?id=80", "like": 224157, "comment": 21350, "fav": 139113, "play": 5210109, "coin": 174359, "share": 124598, "score": 2.0826, "rank": 3, "date": "2021-06-06", "url": "https://www.bilibili.com/video/BV1ug411G7dj", "is_hot": 1}, {"id": "BV-0004", "bvid": "BV1Hf4y1s7sW", "title": "《阴阳师》全新动画剧场「天域篇·上篇」（CV：神谷浩史、小西克幸）", "summary": "愿承世间，所有之恶。 「我将在这王座上等待，那厮杀至战争尽头的英雄归来。」  全新SSR阶式神帝释天（CV：神谷浩史）即将于4月21日降临平安京，《阴阳师》全新动画剧场「天域篇·上篇」完整版奉上！ 《阴阳师》版本新章「天域篇·上篇」将于4月21日正式开启，大人们可在游戏内开启的版本活动中，体验完整的新章剧情。 天域的故事仍未结束，上篇更完整详细的故事，扫地工将为大人们持续放送，下篇也将在后续版本展卷，还请大人们一同期待~  关于阴阳师手游 ↓↓↓ https://www.biligame.com/detail/?id=80", "like": 216993, "comment": 15717, "fav": 130080, "play": 4807893, "coin": 159630, "share": 182132, "score": 1.8916, "rank": 4, "date": "2021-04-12", "url": "https://www.bilibili.com/video/BV1Hf4y1s7sW", "is_hot": 1}, {"id": "BV-0005", "bvid": "BV1tt4y1j7ji", "title": "《阴阳师》须佐之男CG丨千年之守（CV：内山昂辉）", "summary": "即使早已知晓未来，即使命运注定残酷，你还要一直战斗下去吗？ 「当然。」 「因为，生命的意义正是如此。」 「还有你们的结局，等着我去改写。」  全新CG「高天原篇·千年之守」在此展卷——《阴阳师》六周年庆版本9月21日启幕，全新SSR阶式神 须佐之男（CV：内山昂辉 / 金弦）即将降临！  生命的意义，就是知晓苦痛的结局，却依然向着命运抗争。  关于阴阳师手游 ↓↓↓ https://www.biligame.com/detail/?id=80", "like": 149719, "comment": 33963, "fav": 51313, "play": 4617356, "coin": 85485, "share": 80299, "score": 1.5429, "rank": 5, "date": "2022-09-16", "url": "https://www.bilibili.com/video/BV1tt4y1j7ji", "is_hot": 1}, {"id": "BV-0006", "bvid": "BV17f4y1a7f7", "title": "《阴阳师》帝释天、阿修罗角色主题曲《Broken Hero》", "summary": "光与影，冰冷与灼热，毁灭与重生。 SSR阶式神阿修罗、帝释天角色主题曲《Broken Hero》首度公开！精彩的天域篇剧情片段为大人奉上( • ̀ω•́ )✧大人们快戳开下方视频，一起聆听那些发生在偌大天域之间，令人刻骨铭心的故事吧～  「天域篇·上篇」CG指路：BV1Hf4y1s7sW 「天域篇·下篇」CG指路：BV1ug411G7dj 「天域篇·飞鸟之羽」指路：BV1ay4y137ND 「天域篇·上篇」动态绘卷：BV1EA411V7jj 「天域篇·下篇」动态绘卷：BV1Hv411V7rF", "like": 136096, "comment": 13132, "fav": 89720, "play": 2722783, "coin": 135887, "share": 47010, "score": 1.2949, "rank": 6, "date": "2021-06-06", "url": "https://www.bilibili.com/video/BV17f4y1a7f7", "is_hot": 1}, {"id": "BV-0007", "bvid": "BV1sCWx6GEsH", "title": "《阴阳师》笼梦祸津神CG丨祸至无日（CV：中野彩麻）", "summary": "#笼梦祸津神# ☆全新CG：祸至无日☆ 花海中温柔回荡着圣洁祷歌，失真的呓语仍在耳畔嗡鸣。 是神明？还是囚徒。形骸与命缕的羁绊，正召唤着灾祸的完美降临—— 「昔日予你血肉，今日尽为我食。」  《阴阳师》全新版本「枷岛之章·祸至无日」11月11日开启，全新SP阶式神 笼梦祸津神（CV：中野彩麻 / 陈婷婷）即将降临平安京！ 全平台互通新区【落枷之岛】将同步上线，现已开启预约集结！新手可免费获得至少20个SSR/SP式神，开局速成强力式神队伍，助力更快开荒！ #阴阳师#", "like": 209751, "comment": 2666, "fav": 70321, "play": 2718864, "coin": 99868, "share": 25452, "score": 1.265, "rank": 7, "date": "2026-11-09", "url": "https://www.bilibili.com/video/BV1sCWx6GEsH", "is_hot": 1}, {"id": "BV-0008", "bvid": "BV1W3bK6cE37", "title": "《阴阳师》石长姬CG丨拾光永恒（CV：小清水亚美）", "summary": "#新式神石长姬# ☆全新CG：拾光永恒☆ 旧日山神陨落，岩那伽国迎来新的“王”。 负大地之重，承万民之痛，磐岩亦岿然。 虚无巨浪吞噬一切，黄金血液浇灌枯寂神木，愿旧忆中至珍的刹那，留存于永恒。 「只有我，最沉重的岩石，才能镇压深渊！」  《阴阳师》全新版本「永恒之章·拾光永恒」9月9日开启，全新SSR阶式神 石长姬（CV：小清水亚美 / 苗洋）即将降临平安京，9月9日登录即领！ 十周年纪念服【永远的平安京】将同步上线，现已开启预约集结，更有典藏礼券、百次召唤“十连十金”等十周年限定福利活动等你体验~ #阴阳师拾光永恒# #阴阳师十周年# #阴阳师#", "like": 175732, "comment": 4733, "fav": 75739, "play": 2797952, "coin": 103188, "share": 20641, "score": 1.2038, "rank": 8, "date": "2026-09-07", "url": "https://www.bilibili.com/video/BV1W3bK6cE37", "is_hot": 1}, {"id": "BV-0009", "bvid": "BV1fE411T7Mj", "title": "《阴阳师》缘结神CG | 与君结缘，一生之约（CV：雨宫天）", "summary": "年少与君逢，再见已迟暮。 神明循铃音而来，将回忆联结，再续这一生之约。 不管路途多远，我都会来为你结缘， 请一定要相信缘分！  关于阴阳师手游 ↓↓↓ https://www.biligame.com/detail/?id=80", "like": 141608, "comment": 11869, "fav": 60081, "play": 3361179, "coin": 95786, "share": 89540, "score": 1.123, "rank": 9, "date": "2020-03-10", "url": "https://www.bilibili.com/video/BV1fE411T7Mj", "is_hot": 1}, {"id": "BV-0010", "bvid": "BV1az4y1Q7aB", "title": "【祖娅纳惜】 麓海为王【他们跟我说，要海妖吟唱！】（阴阳师-铃鹿御前同人曲）", "summary": "【祖娅纳惜】 《麓海为王》铃鹿御前同人曲 作词：红衣 作曲：塔库 编曲：草莓Echico 、李大白K  题字：刀子军爷  歌手：祖娅纳惜 混音：祖娅纳惜 PV：未坠Willing_  素材来源：网易阴阳师手游、阴阳师：百闻牌", "like": 138968, "comment": 3800, "fav": 90031, "play": 3564365, "coin": 116836, "share": 25420, "score": 1.1229, "rank": 10, "date": "2020-06-25", "url": "https://www.bilibili.com/video/BV1az4y1Q7aB", "is_hot": 1}, {"id": "BV-0011", "bvid": "BV1BsHQ6YEQy", "title": "《阴阳师》咲耶CG丨拾此一瞬（CV：小泽亚李）", "summary": "#新式神咲耶# ☆全新CG：拾此一瞬☆ 昔日的永恒光景已成旧迹，神木上沉睡着唯一一朵「金磐长」，无数瞬间汇聚其中。 她乘风踏开浪潮，一次次地向前奔跑，终抵达万千刹那之中—— 「姐姐，刹那与永恒本就如一，我们注定不会分离。」  《阴阳师》全新版本「永恒之章·拾此一瞬」10月10日开启，全新SSR阶式神 咲耶（CV：小泽亚李 / 苏子芜）即将降临平安京！ 十周年全平台互通新区【万千刹那】将同步上线，现已开启预约集结，免费领取99名式神，至少可召唤3个SSR/SP式神，更有五倍挑战效率，双倍经验、金币等护肝活动等你体验~ #阴阳师十周年# #阴阳师#", "like": 215808, "comment": 2290, "fav": 40248, "play": 2485852, "coin": 67414, "share": 11983, "score": 1.1103, "rank": 11, "date": "2026-10-08", "url": "https://www.bilibili.com/video/BV1BsHQ6YEQy", "is_hot": 1}, {"id": "BV-0012", "bvid": "BV11hkDzGEZG", "title": "《阴阳师》刻世命CG丨命局无归（CV：小野友树）", "summary": "#新式神刻世命# ☆全新CG：命局无归☆ 囚我者「命」，刻命者「我」。 谁说挣破枷锁的棋子，不能成为自刻命局的执棋者？ 「盲目追逐，我反而看不到身后——早是悬崖万丈。」  《阴阳师》全新版本「枷岛之章·命局无归」12月9日开启，全新SSR阶式神 刻世命（CV：小野友树 / 姜子翰）即将降临平安京！ 全平台互通新区【刻世心界】将同步上线，现已开启预约集结！新手可免费获得至少20个SSR/SP式神，开局速成强力式神队伍，助力更快开荒！ #阴阳师#", "like": 197234, "comment": 2519, "fav": 52134, "play": 2057998, "coin": 64138, "share": 21426, "score": 1.1098, "rank": 12, "date": "2026-12-07", "url": "https://www.bilibili.com/video/BV11hkDzGEZG", "is_hot": 1}, {"id": "BV-0013", "bvid": "BV1KAWXzvEUJ", "title": "《阴阳师》UR妖刀姬·绯夜猎刃 CG丨夜猎将启（CV：井泽诗织）", "summary": "繁华都市夜幕下，一袭绯色魅影纵跃于摩天楼宇，钩索凌空，伴随纷扬赤华翩然降临； 皎月辉光倾洒，刃芒冷冽破夜，一场盛大的狩猎就此启幕——  △《阴阳师》全新活动「绯夜猎影」10月29日开启，全新UR阶式神 妖刀姬·绯夜猎刃（CV：井泽诗织 / 艾泓佑）即将降临！式神CG现在放映！角色主题曲《Midnight Jaeger》同步公开，歌曲由@OnmyojiMusic音扬师 音乐工坊制作，由@小林未郁_miccabose 演唱，将于10月22日上线网易云音乐平台。  △在「全集赏惊喜福利」活动期间，达成SSR全集赏并持有「神秘式神定向符」的大人，可在UR妖刀姬·绯夜猎刃上线后直接兑换获得该式神！", "like": 134424, "comment": 18542, "fav": 29759, "play": 2370302, "coin": 35385, "share": 32514, "score": 1.055, "rank": 13, "date": "2025-10-21", "url": "https://www.bilibili.com/video/BV1KAWXzvEUJ", "is_hot": 1}, {"id": "BV-0014", "bvid": "BV1J6orBxE5V", "title": "《阴阳师》思金神CG丨醒世达观（CV：五十岚雅）", "summary": "墨雪遮蔽天日，影柱垂悬，山间伫立陌生的神像，妄图取代关于圣女的信仰…… 他五感寂灭，燃尽智血，于雪岭之上辟出蜿蜒血路，以智火破除盲信，唤世理重归澄明。 「请看见——真实的世界。」  《阴阳师》全新版本「雪山之章·醒世达观」4月29日开启，全新SSR阶式神 思金神（CV：五十岚雅 / 胡良伟）即将降临平安京，式神CG在此展卷！ 全平台互通新区【智识之火】将同步上线，现已开启预约集结，多多福利等你来拿~ #阴阳师醒世达观# #阴阳师# #新式神思金神#", "like": 179709, "comment": 3385, "fav": 47359, "play": 2139887, "coin": 81804, "share": 16090, "score": 1.0314, "rank": 14, "date": "2026-04-27", "url": "https://www.bilibili.com/video/BV1J6orBxE5V", "is_hot": 1}, {"id": "BV-0015", "bvid": "BV1aPKV6zEEV", "title": "《阴阳师》不相狐禅CG丨洪狐天运（CV：立花慎之介）", "summary": "#不相狐禅# ☆全新CG：洪狐天运☆ 生为野狐，天地浮萍。他天生妖力式微，被视作异类，无一隅栖身之所。 借以“幸运之眼”洞见自身锋芒，破宿命枷锁，他这抹“留白”亦寻到了可恣意而活的舞台。 「再见了，那曾经，害怕孤独的我。」  《阴阳师》全新版本「砂城之章·洪狐天运」7月22日开启，全新SSR阶式神 不相狐禅（CV：立花慎之介 / 魏一凡）即将降临平安京，式神CG在此展卷！ 「鼠假护肝服」全平台互通新区【砂狐乐园】，将同步上线，现已开启预约集结！99名式神免费领，至少可召唤3个SSR/SP式神，更有五倍挑战效率，双倍经验、金币等护肝活动等你体验~ #阳阳师计划# #阴阳师洪狐天运# #阴阳师#", "like": 147180, "comment": 3653, "fav": 67048, "play": 2021051, "coin": 98944, "share": 33769, "score": 1.0215, "rank": 15, "date": "2026-07-16", "url": "https://www.bilibili.com/video/BV1aPKV6zEEV", "is_hot": 1}, {"id": "BV-0016", "bvid": "BV1Lg411H7f5", "title": "开局氪7000块！从肝开始的阴阳师，想成为大佬的第一天#1", "summary": "审核辛苦 好久没玩了，回归萌新，游戏理解可能有问题，见谅！ 有个视频来源于： 【【百鬼展览馆】SP式神「麓铭大岳丸」 建模&技能特效&全动作欣赏】 https://www.bilibili.com/video/BV1kg411T7uq/?share_source=copy_web&vd_source=1c65cefb59d8efdd80e981de8b98945e", "like": 167806, "comment": 7377, "fav": 28940, "play": 2927121, "coin": 151634, "share": 18337, "score": 0.9594, "rank": 16, "date": "2022-12-03", "url": "https://www.bilibili.com/video/BV1Lg411H7f5", "is_hot": 1}, {"id": "BV-0017", "bvid": "BV13t411x7DA", "title": "【阴阳师CG 不全】", "summary": "当我还是个孩子的时候，我被一只带着伞的鸟拿糖诱拐跑了。从此她诱迫我认她为姑姑。  小孩儿嘛，饿个一天半载就可以了。我本着留着青山在不怕没柴烧的远大抱负，姑且顺从  她以羽翼载我飞行，她以青翼替我挡雨，她以杀伐予我教导。  我第一次以俯视的角度观察平安京的人类和楼宇，颇为惊奇。  “平安京是残酷的，要想活命，必先学会杀伐。”姑姑说。  “飒”，伞尖直指我眉间，她不知何时从十米开外瞬间移到到我面前。随后前面的空气像镜子般破碎掉，一声悲切的哀求声从碎裂的缝隙中传来，姑姑伸出手，将那物攥在手心，而后直接吞了下去。  好恰吗？  还算能吃。  今晚的风儿正是喧嚣的时候，红阳隐退，白轮高悬，萤虫伴着绿草，青叶细碎声响，随风撩拨衣裳。  我也想吃一点。  你可想明白了，现在至少算鬼，也就是灵魂，吃完可要变成魅了。妖魅之身，终死杀伐，无法踏足黄泉，无法喝孟婆汤，亦不能转世。 还是想吃？  想！  如此，我变成了妖，成了魅！我不喜白天，常在夜间出没，眼睛日渐锐利，愈发鲜红。撞见我被吓跑的人，奔走相告。  唤我为，夜叉！   ....  阴阳师有过极为火爆的年代，抽卡画符曾刷满朋友圈。但最终，人们的热情散却，因为诸多事由纷纷离开平安京，列表好友大半已灰暗，显示离开时长超过80...不，实际上比80天更久更久的时间。但是也有许多人留了下来，纷纷感叹当年不该帮那只狗找凶手。  平安京，人与妖的契约，妖与妖的羁绊。 她的故事很美，而我则深深为之着迷。这里收集着阴阳师的故事，会陆续补完，也将随缘持续更新。", "like": 65704, "comment": 2161, "fav": 103333, "play": 2244724, "coin": 26532, "share": 37352, "score": 0.8797, "rank": 17, "date": "2019-01-04", "url": "https://www.bilibili.com/video/BV13t411x7DA", "is_hot": 1}, {"id": "BV-0018", "bvid": "BV18YcMzoEB3", "title": "《阴阳师》葛叶CG丨归狐谣（CV：远藤绫）", "summary": "御影狐鸣，狐火漫天席卷，燃烬困局。 透过狐之窗，那些旧忆中思念的人，是否会再相逢？ 「思念的人，会一直停留在你的眼中，永不分离。」  《阴阳师》全新版本「梦境终章·归狐谣」2月11日开启，全新SSR阶式神 葛叶（CV：远藤绫 / 杨梦露）即将降临平安京，式神CG在此展卷！", "like": 134789, "comment": 6918, "fav": 36165, "play": 2281473, "coin": 87446, "share": 30754, "score": 0.8623, "rank": 18, "date": "2026-02-09", "url": "https://www.bilibili.com/video/BV18YcMzoEB3", "is_hot": 1}, {"id": "BV-0019", "bvid": "BV1KfadzAEJy", "title": "《阴阳师》雪御前CG丨冰火永烬（CV：早见沙织）", "summary": "神乐铃响，折扇之后，是深似冰湖的双眼。 火焰蔓延至龙胆花前，她逆流而行，承受万千侵蚀执掌冰刃。 雪刃静默，焰火啸歌。 一切在此刻交锋，以血以痛，以冰火永烬—— 「神明啊，这次我不祈祷！」  《阴阳师》全新版本「冰火永烬」9月10日开启，全新SSR阶式神 雪御前（CV：早见沙织 / 四喜）即将降临平安京，式神CG在此展卷！", "like": 103712, "comment": 9475, "fav": 48555, "play": 3124553, "coin": 79916, "share": 40319, "score": 0.862, "rank": 19, "date": "2025-09-08", "url": "https://www.bilibili.com/video/BV1KfadzAEJy", "is_hot": 1}, {"id": "BV-0020", "bvid": "BV1Fs411h76M", "title": "【阴阳师】我萤草今天要打死你ヾ(≧O≦)〃叮~", "summary": "BGM：ハンマーを電波ソングにしてみた 在这里祝大家鸡年大吉&amp;lt;(￣︶￣)&amp;gt;， 部分画的比较粗糙望诸位道友海涵。 BGM下载：https://pan.baidu.com/s/1mibicVQ", "like": 32386, "comment": 7747, "fav": 102520, "play": 2790170, "coin": 62154, "share": 25409, "score": 0.8556, "rank": 20, "date": "2017-01-09", "url": "https://www.bilibili.com/video/BV1Fs411h76M", "is_hot": 1}, {"id": "BV-0021", "bvid": "BV1tE411i75f", "title": "《非洲阴阳师的日常》SP概率提升100%，史上最最最痛苦的抽卡实况！", "summary": "弃坑1年多了再次回坑，最近出了SP酒吞，作为酒吞5号抽起来的我想必应该不会太难吧。然而，我不但当了二货，还成了狗！我恨！这么惨的实况，你们不可怜可怜给点个收藏吗？", "like": 142923, "comment": 4377, "fav": 37241, "play": 1141663, "coin": 204491, "share": 28088, "score": 0.8498, "rank": 21, "date": "2019-11-06", "url": "https://www.bilibili.com/video/BV1tE411i75f", "is_hot": 1}, {"id": "BV-0022", "bvid": "BV1CVGx6kE7n", "title": "《阴阳师》天火命铃彦姬CG丨执火燎原（CV：小松未可子）", "summary": "天火命铃彦姬 ☆全新CG：执火燎原☆ 智火启明思，勘破愚弄生死的骗局。 长夜降临雪域，神像之中，传来灾厄的心跳。 新生的神格在胸腔中鼓噪，但这并非唯一的解法—— 她以心火燎原，聚众生之所愿，这崭新燃起的圣火将长明雪山之巅！ 「我以我汹涌的七情，我的心火，振铃呼唤！」 「请你们，与我燎原！」 《阴阳师》全新版本「雪山之章·执火燎原」5月27日开启，全新SP阶式神 天火命铃彦姬（CV：小松未可子 / 王钰儿）即将降临平安京，式神CG在此展卷！ 全平台互通新区【七情之思】将同步上线，520专属新区福利升级！现已开启预约集结，海量福利等你来拿~ #阴阳师执火燎原# #鼠鼠热爱嘉年华# #阴阳师# #天火命铃彦姬#", "like": 135397, "comment": 3146, "fav": 44265, "play": 2289298, "coin": 78830, "share": 31472, "score": 0.8359, "rank": 22, "date": "2026-05-25", "url": "https://www.bilibili.com/video/BV1CVGx6kE7n", "is_hot": 1}, {"id": "BV-0023", "bvid": "BV1Em421g7kA", "title": "《阴阳师》祸津神CG | 祸神盛宴（CV：中野彩麻）", "summary": "安魂谣曲缭绕枷岛，无瑕之花堕转猩红。受困于笼，不如化身为牢。 晚宴之上，一切皆为餐点。  《阴阳师》全新版本「祸神盛宴」7月17日正式开启，全新SSR阶式神 祸津神（CV：中野彩麻 / 陈婷婷）即将降临，式神CG在此展卷！", "like": 143921, "comment": 7199, "fav": 13694, "play": 2291004, "coin": 30622, "share": 28896, "score": 0.7759, "rank": 23, "date": "2024-07-09", "url": "https://www.bilibili.com/video/BV1Em421g7kA", "is_hot": 1}, {"id": "BV-0024", "bvid": "BV1sB5ezxEfu", "title": "《阴阳师》版本剧情概念CG丨日轮之城·邪马台篇·上篇", "summary": "阴谋的诡影笼罩整个邪马台，从旧日带来已陨落的女王，千钧一发之际，守护者斩断了牢笼，跨越时间的藩篱，见证日轮的升起。  「终结与起始，日陨与寂夜。」  「我与你，终将重逢。」  日月同辉，时曲运转，在浩瀚的时间尽头里，她们如命运安排般再次相见……    《阴阳师》全新版本「日轮之城·邪马台篇·上 日耀将升」4月23日开启，全新SSR阶式神 卑弥呼（CV：田中理惠 / 刘雪）即将降临平安京，版本剧情概念CG在此展卷！", "like": 110125, "comment": 6991, "fav": 36194, "play": 2604373, "coin": 51917, "share": 23619, "score": 0.7675, "rank": 24, "date": "2025-04-17", "url": "https://www.bilibili.com/video/BV1sB5ezxEfu", "is_hot": 1}, {"id": "BV-0025", "bvid": "BV1fk4y127n9", "title": "《阴阳师》紧那罗CG | 奏律成光，万籁结弦（CV：南条爱乃）", "summary": "“奏律成光，万籁结弦”  关于阴阳师手游 ↓↓↓ https://www.biligame.com/detail/?id=80", "like": 97036, "comment": 9334, "fav": 35796, "play": 3407488, "coin": 43722, "share": 63196, "score": 0.7606, "rank": 25, "date": "2020-07-20", "url": "https://www.bilibili.com/video/BV1fk4y127n9", "is_hot": 0}, {"id": "BV-0026", "bvid": "BV1rrFXzNEb4", "title": "《阴阳师》葛叶丨主题曲MV《此心不灭》", "summary": "爱如羁绊相守，无惧风云变幻与百鬼厮杀，踏破天命，以永夜中烬燃心火，焚至天光破晓。 「绽放所有锋芒，这就是我的勋章。」  阴阳师全新SSR阶式神 葛叶 角色主题曲《此心不灭》，由@OnmyojiMusic音扬师 音乐工坊制作，特邀歌手李佳薇演唱，将独家上线网易云音乐！英文版 《The End of Me》也将同步上线，敬请期待~ 同时，葛叶还为各位阴阳师大人准备了一份新春赠礼！大人进入游戏后，点击庭院左侧【兑换码】入口-输入兑换码【mamadeai0211】，即可获得~聆听着激燃的旋律，快来收下来自葛叶的新春祝福吧！  爱给予她面对一切的勇气，纵使世界毁灭，她依旧会对天地，对命运，对自己，坚定地说着： 我在，我在，我在。", "like": 131013, "comment": 3316, "fav": 26811, "play": 2008610, "coin": 47705, "share": 19884, "score": 0.723, "rank": 26, "date": "2026-02-11", "url": "https://www.bilibili.com/video/BV1rrFXzNEb4", "is_hot": 0}, {"id": "BV-0027", "bvid": "BV1pGp4eFE36", "title": "《阴阳师》八周年庆CG丨浪游旅世，樱庭归心", "summary": "樱庭下的初逢恍如昨日，不渝的誓言仍刻印心底。 呼唤曾并肩作战的旅伴，浪游异世，一场特别行动正在精心筹备......   《阴阳师》八周年庆版本「云华之卷」9月11日正式开启，全新CG现已揭晓！ 八周年来临之际，全新SSR式神龙珏，SP式神心友犬神即将降临！ 全新皮肤外观免费获取，限时召唤阶段赠礼、新区集结好礼、回归福利等丰厚周年礼待大人领取！ 一众式神跨越时空，等你回到最初的家~", "like": 135951, "comment": 5626, "fav": 15126, "play": 3058087, "coin": 22102, "share": 10154, "score": 0.7217, "rank": 27, "date": "2024-09-07", "url": "https://www.bilibili.com/video/BV1pGp4eFE36", "is_hot": 0}, {"id": "BV-0028", "bvid": "BV15hxyzwECX", "title": "《阴阳师》平将门CG丨狩日之决（CV：古川慎）", "summary": "风雪与烈焰席卷战场，锋刃贯穿他的躯壳。 心中的光与影鏖战不息，理想早已入血染歧路。 「怎么能让影子，吞噬光的本身！」  《阴阳师》全新版本「狩日之决」10月10日开启，全新SSR阶式神 平将门（CV：古川慎 / 夏浚恺）降临平安京，式神CG在此展卷！", "like": 112088, "comment": 5076, "fav": 30245, "play": 2561533, "coin": 39242, "share": 15878, "score": 0.7034, "rank": 28, "date": "2025-10-09", "url": "https://www.bilibili.com/video/BV15hxyzwECX", "is_hot": 0}, {"id": "BV-0029", "bvid": "BV1qg4y187xi", "title": "《阴阳师》CG |  新章开启，百鬼夜行", "summary": "☆全新CG：新章开启，百鬼夜行☆ 灯火点亮黑夜，欢聚的人们庆贺着难得的节日。而肉眼看不见的地方，魑魅现形，在大妖的引领下，渐渐汇聚成规模庞大的百鬼夜行。 鬼王所设的宴会即将开场，烛焰间青蝶纷飞，新的故事，即将被娓娓道来。  关于阴阳师手游 ↓↓↓ https://www.biligame.com/detail/?id=80", "like": 77140, "comment": 8494, "fav": 37235, "play": 3231887, "coin": 43294, "share": 48645, "score": 0.6744, "rank": 29, "date": "2020-04-08", "url": "https://www.bilibili.com/video/BV1qg4y187xi", "is_hot": 0}, {"id": "BV-0030", "bvid": "BV12o4y137cN", "title": "《阴阳师》孔雀明王CG丨祈舞唤神（CV：斋藤千和）", "summary": "「此舞可集四方灵力，通神明之灵。」 异域仙音奏起，跃动的翎羽流转在诸神身侧。 「集人世之愿祈神，方可得神王复苏，庇佑众生，驱除灾厄。」 一舞未终，邪神身影再现，命运的章程将推向何方？  《阴阳师》全新版本「祈舞唤神」5月24日正式开启，全新SSR阶式神 孔雀明王（CV：斋藤千和 / 钟可）即将降临，完整CG在此展卷！", "like": 92442, "comment": 8205, "fav": 27627, "play": 2323996, "coin": 39332, "share": 34227, "score": 0.6738, "rank": 30, "date": "2023-05-14", "url": "https://www.bilibili.com/video/BV12o4y137cN", "is_hot": 0}, {"id": "BV-0031", "bvid": "BV1YqCNByE6p", "title": "《阴阳师》梦引蝴蝶精CG丨入梦偕行（CV：悠木碧）", "summary": "蝴蝶振翅而飞，与伙伴并肩，登上梦中舞台，驱散梦魇的长夜。 生命是不停地擦肩而过，好在留下了美丽而值得怀恋的东西。 「醒来之后，请带着这个我们共同编织的好梦，重新出发吧。」  《阴阳师》全新版本「入梦偕行」11月19日开启，全新SP阶式神 梦引蝴蝶精（CV：悠木碧 / 栾祥瑾）降临平安京，式神CG在此展卷！", "like": 105185, "comment": 1878, "fav": 33725, "play": 2467839, "coin": 39221, "share": 12694, "score": 0.6328, "rank": 31, "date": "2025-11-14", "url": "https://www.bilibili.com/video/BV1YqCNByE6p", "is_hot": 0}, {"id": "BV-0032", "bvid": "BV1UxwRehEj5", "title": "《阴阳师》歌留多CG丨花间歌弈（CV：户田惠）", "summary": "初遇之时，她们曾是被命运裹挟的人类。  蝴蝶重游故地，只为帮助旧识寻得真正的自由。  「花札牌间游，一局解千愁~」  「在我的花札坊，不允许存在一点烦恼！」  一局牌弈终了，过往回忆逐渐在牌中显现，而花朵也终于迎来了绽放之刻。  《阴阳师》全新版本「花间歌弈」2月26日开启，全新SSR阶式神 歌留多（CV：户田惠 / 刘一蕾）即将降临，式神CG在此展卷！#歌留多CG# #阴阳师花间歌弈#", "like": 85129, "comment": 5829, "fav": 28264, "play": 2672199, "coin": 39391, "share": 23880, "score": 0.6018, "rank": 32, "date": "2025-02-17", "url": "https://www.bilibili.com/video/BV1UxwRehEj5", "is_hot": 0}, {"id": "BV-0033", "bvid": "BV149XhBwE7i", "title": "《阴阳师》市加美CG丨夜见前事（CV：浅川悠）", "summary": "虚伪的祷告声中，野玫瑰于此夜飘零；妖怪的新娘跃入深井。 谎言？贪欲？是谁践踏生死秩序？ 「此身市加美，在此为你，奉上死亡。」  《阴阳师》全新版本「雪山之章·夜见前事」4月1日开启，全新SSR阶式神 市加美（CV：浅川悠 / 喵酱）即将降临平安京，式神CG在此展卷！ 全平台互通新区【良夜之畔】将同步上线，现已开启预约集结，多多福利等你来拿~", "like": 95531, "comment": 2630, "fav": 31707, "play": 1773236, "coin": 57068, "share": 23311, "score": 0.5985, "rank": 33, "date": "2026-03-30", "url": "https://www.bilibili.com/video/BV149XhBwE7i", "is_hot": 0}, {"id": "BV-0034", "bvid": "BV1hW4y157Mr", "title": "开局氪3w6！这期肝爆了！从金框开始的阴阳师！", "summary": "审核辛苦 新年快乐呀各位，目前游戏氪了1w6了，该收一收了！ 这期的配音可能不是很好，最近嗓子有点不舒服，见谅", "like": 115616, "comment": 2453, "fav": 18034, "play": 1543223, "coin": 117739, "share": 2983, "score": 0.5958, "rank": 34, "date": "2023-01-06", "url": "https://www.bilibili.com/video/BV1hW4y157Mr", "is_hot": 0}, {"id": "BV-0035", "bvid": "BV1GiEczpEQa", "title": "《阴阳师》版本剧情概念CG丨日轮之城·邪马台篇·下篇", "summary": "☆版本剧情概念CG：日轮之城·邪马台篇·下篇☆ 三大家族陷入绝境，日轮之城危急存亡之际，时曜泷夜叉姬穿行于时间之海，挥刃守护时海平静。 窥见时间中的平安京故事，相伴的旧时记忆徐徐展开。 彼此的羁绊凝聚成力量，正是无数珍视的瞬间，共同筑就璀璨的旅途…… 「即便知晓结局……回到时间的最初，你会——与我相遇吗？」 「我与你同在。」 《阴阳师》全新版本「日轮之城·邪马台篇·下 月曜永恒」5月21日开启，全新SP阶式神 #时曜泷夜叉姬#（CV：生天目仁美 / 陈雨）即将降临平安京，版本剧情概念CG在此展卷！ #阴阳师# #日轮之城邪马台篇# #鼠鼠热爱嘉年华#", "like": 65402, "comment": 3805, "fav": 43910, "play": 2807235, "coin": 45576, "share": 20047, "score": 0.5734, "rank": 35, "date": "2025-05-13", "url": "https://www.bilibili.com/video/BV1GiEczpEQa", "is_hot": 0}, {"id": "BV-0036", "bvid": "BV1vE421F72n", "title": "《阴阳师》遥念烟烟罗CG | 花火之约（CV：甲斐田裕子）", "summary": "风铃清响，寄托满怀遥思，花火腾空升起，熠熠光点辉映夏夜天幕。 「这样的烟火，你已经看过许多次了吧？」 「但每一次......都很动人呢。」 华焰盛放只短暂一刹，但昔时的回忆与羁绊，将随流彩交织的瞬间永存心中。  《阴阳师》全新版本「花火之约」8月14日正式开启，全新SP阶式神 遥念烟烟罗（CV：甲斐田裕子 / 关云月）即将降临，式神CG在此展卷！", "like": 111785, "comment": 3765, "fav": 7179, "play": 2091521, "coin": 10170, "share": 9840, "score": 0.5452, "rank": 36, "date": "2024-08-06", "url": "https://www.bilibili.com/video/BV1vE421F72n", "is_hot": 0}, {"id": "BV-0037", "bvid": "BV1Jjc1eXEtg", "title": "《阴阳师》瑶音紧那罗CG丨奏世之宴（CV：南条爱乃）", "summary": "以世人心语奏响千古绝音，与律鸟相合吟唱繁世之声。 「这一曲，送给特别的友人」 「我听到了，你们的心声」 袅袅余音回荡耳畔，式神CG在此展卷！  《阴阳师》蛇年新春版本「平安雅宴」1月22日开启，全新SP阶式神 瑶音紧那罗 （CV：南条爱乃/洪海天）即将降临平安京！", "like": 60448, "comment": 9635, "fav": 21600, "play": 3195641, "coin": 21085, "share": 12792, "score": 0.5429, "rank": 37, "date": "2025-01-13", "url": "https://www.bilibili.com/video/BV1Jjc1eXEtg", "is_hot": 0}, {"id": "BV-0038", "bvid": "BV12huyzGExN", "title": "《阴阳师》云间不见岳CG｜云深不见（CV：小野贤章&石川由依）", "summary": "山脉震颤，熔岩迸发，席卷生灵前路。 山岳竭力辟开坦途，流云垂幔抚去灼痕， 甘霖漱烬，希望于焦壤中萌发。 「不见岳的生灵们啊……活下去，待森林长成，再归来。」  《阴阳师》全新版本「云深不见」7月16日开启，全新SP阶式神 云间不见岳（CV：小野贤章&石川由依 / 杨凯祺&橙璃）即将降临平安京，式神CG在此展卷！", "like": 71708, "comment": 3142, "fav": 34837, "play": 2342575, "coin": 39956, "share": 19012, "score": 0.5334, "rank": 38, "date": "2025-07-15", "url": "https://www.bilibili.com/video/BV12huyzGExN", "is_hot": 0}, {"id": "BV-0039", "bvid": "BV1TPMGzmEEa", "title": "《阴阳师》荒骷髅CG丨火照归途（CV：堀内贤雄）", "summary": "铁蹄踏碎古冢沉寂，刀锋卷起业火狂澜。 旧日辉煌化金戈交响，今朝独战为心中誓约。 绯色布满荒丘，映出三途川畔的将军身影…… 「我已履行承诺，但一切不会终结，直到……您的再度召唤。」 「平氏之盾，尚未腐朽。纵使，战至最后一人。」 铠甲上斑驳的暗红，花海中伫立的将士，皆诉说着永恒的忠诚。", "like": 65588, "comment": 3638, "fav": 35913, "play": 2408485, "coin": 41307, "share": 19399, "score": 0.5254, "rank": 39, "date": "2025-06-10", "url": "https://www.bilibili.com/video/BV1TPMGzmEEa", "is_hot": 0}, {"id": "BV-0040", "bvid": "BV1ra4y1i7KD", "title": "《阴阳师》CG | 鬼王之宴", "summary": "☆全新CG：鬼王之宴☆ 宴集百鬼之夜，人间的庆贺之音凝滞在此刻。鬼船自迷雾间再度驶来，铃鹿御前作为鬼王之宴的最后一名宾客落席，鬼王之宴，在此开启。 乌云蔽月，云外镜所呈现在众人面前的，是怎样的命数？  关于阴阳师手游 ↓↓↓ https://www.biligame.com/detail/?id=80", "like": 64075, "comment": 6153, "fav": 24998, "play": 2557266, "coin": 27885, "share": 33582, "score": 0.5074, "rank": 40, "date": "2020-05-13", "url": "https://www.bilibili.com/video/BV1ra4y1i7KD", "is_hot": 0}, {"id": "BV-0041", "bvid": "BV1ot411k7B1", "title": "《阴阳师》八岐大蛇CG | 再次，成为真正的神（CV：宫野真守）", "summary": "一切，才刚刚开始。  关于阴阳师手游 ↓↓↓ https://www.biligame.com/detail/?id=80", "like": 55566, "comment": 5459, "fav": 32881, "play": 2513231, "coin": 24333, "share": 24708, "score": 0.5051, "rank": 41, "date": "2018-12-24", "url": "https://www.bilibili.com/video/BV1ot411k7B1", "is_hot": 0}, {"id": "BV-0042", "bvid": "BV1WZ4y1a7pX", "title": "《阴阳师》高天原篇·神堕八岐大蛇CG | 邪神重归（CV：夏磊）", "summary": "「我为诸位谱写了如此精美绝伦的剧本，又如何能不亲自裁决。」 巨大的刑神场和量罪的天平等待着末日审判开启，桎梏终断—— 「拔出天羽羽斩，行刑吧！」 ↓↓↓ 《阴阳师》新章「高天原篇·邪神重归」展卷，全新SP阶式神 神堕八岐大蛇5月18日正式降临平安京！ 末日审判倒计时解锁，「阴阳师编年史」新情报更新！蛰伏千年的审判真相浮出水面，扫地工还将为大人们持续放送完整故事，还请一同期待~  关于阴阳师手游 ↓↓↓ https://www.biligame.com/detail/?id=80  以下是本次出场角色的配音大大名单，感谢大大们的精彩演绎！ヾ(ﾟ∀ﾟゞ)↓↓↓ 神堕八岐大蛇 夏磊 晴明 郑希 黑晴明 吴磊 源赖光 孙晔 鬼切 徐宇隆 炼狱茨木童子 彭尧 鬼王酒吞童子 DK 铃鹿御前 大汪 帝释天 姜广涛 阿修罗 刘照坤 云外镜-黑 斑马 群演 赖秋雨", "like": 49773, "comment": 12395, "fav": 11798, "play": 1492745, "coin": 22268, "share": 20694, "score": 0.5002, "rank": 42, "date": "2022-05-14", "url": "https://www.bilibili.com/video/BV1WZ4y1a7pX", "is_hot": 0}, {"id": "BV-0043", "bvid": "BV1Ei4y1P71Z", "title": "《阴阳师》蝉冰雪女式神主题曲 | 雪语（2020大触觉醒获奖音乐重制）", "summary": "本次上线的SP阶式神蝉冰雪女主题曲《雪语》是由2020大触觉醒·礼乐和鸣原创音乐大赛的优秀作品《風花》重制 「雪语」制作名单 音频组  演唱：TOMO 作词/作曲：Afra Cheng 制作人: 黄冠龙 Alex.D 配唱制作人：大河内 航太 编曲/吉他：黄冠龙 Alex.D 合声：TOMO/李雅微 混音师：林正忠  制作监制：何官錠AL / 許智銘 制作统筹 : RmoneyChen 陈柏翰 视频组  统筹：熊猫、阿蓝  PV：无声Poi、Tamo-Taro、浣熊、腿腿、森森拿个铁壶", "like": 69612, "comment": 2698, "fav": 31489, "play": 1685454, "coin": 38204, "share": 10012, "score": 0.4974, "rank": 43, "date": "2021-03-19", "url": "https://www.bilibili.com/video/BV1Ei4y1P71Z", "is_hot": 0}, {"id": "BV-0044", "bvid": "BV1iR4y1M7i5", "title": "《阴阳师》铃彦姬CG | 寒祭灼魄，心火永明（CV：小松未可子）", "summary": "寒夜无歇，神明无应。 「祭台之上，一切都是谎言。」 圣女跳起了不敬神的铃舞，升腾的火焰傲然长明。 「直到我心燃尽，从此就再无束缚！」  关于阴阳师手游 ↓↓↓ https://www.biligame.com/detail/?id=80", "like": 70709, "comment": 6656, "fav": 15723, "play": 2140907, "coin": 28333, "share": 30837, "score": 0.4906, "rank": 44, "date": "2022-01-13", "url": "https://www.bilibili.com/video/BV1iR4y1M7i5", "is_hot": 0}, {"id": "BV-0045", "bvid": "BV1Gs411t76n", "title": "【群像混剪】百鬼夜行.阴阳师.手游同人衍生【为了我们氪金美白的SR和SSR式神！隐藏各种大三角CP", "summary": "百鬼夜行.阴阳师手游同人衍生.真人脑洞向群像混剪！ 隐藏多对大三角CP！ 本视频内含部分本人氪金抽到的SR和SSR！以及部分《百鬼夜行》中我喜欢的却尚未收录游戏的日本妖怪！ 玩游戏之余抽空做的视频太粗糙请见谅！ 选角个人喜好请善待UP主么么哒~ 重要的事情说三遍！！！ 求茨木童子/酒吞童子的正确画符方式！ 求茨木童子/酒吞童子的正确画符方式！ 求茨木童子/酒吞童子的正确画符方式！ 可能抽到双童子了会出下集吧！", "like": 11926, "comment": 3251, "fav": 66176, "play": 1396485, "coin": 28468, "share": 16634, "score": 0.48, "rank": 45, "date": "2016-09-16", "url": "https://www.bilibili.com/video/BV1Gs411t76n", "is_hot": 0}, {"id": "BV-0046", "bvid": "BV1gA411L7ws", "title": "《阴阳师》式神鉴赏 | 帝释天（CV：神谷浩史）", "summary": "莲灯燃起，王殿中再无一人，钟声与血雨交织为新王加冕，毕生之愿在此刻成为罪孽。 帝释天在王座上等待着，那终结罪孽的公正归来。", "like": 64495, "comment": 5682, "fav": 16699, "play": 1690486, "coin": 18764, "share": 13698, "score": 0.4525, "rank": 46, "date": "2021-04-13", "url": "https://www.bilibili.com/video/BV1gA411L7ws", "is_hot": 0}, {"id": "BV-0047", "bvid": "BV1GxxretEBM", "title": "《阴阳师》封阳君CG丨踏雪寻踪（CV：山中真寻）", "summary": "琅华璀璨龙灯舞动，明暗交错间刀光剑影翩跹，世事纷繁皆在洞察之下。 「行如豹，剑斩恶。」 「影如虎，佑安宁。」 虚妄无所遁形，心明如镜事事澄明，侠骨之下亦藏一隅温情。 《阴阳师》全新版本「踏雪寻踪」10月9日开启，全新SSR阶式神 封阳君（CV：姚铭舜 / 山中真寻）即将降临，式神CG在此展卷！", "like": 84243, "comment": 4523, "fav": 5321, "play": 1945676, "coin": 3374, "share": 8090, "score": 0.442, "rank": 47, "date": "2024-09-29", "url": "https://www.bilibili.com/video/BV1GxxretEBM", "is_hot": 0}, {"id": "BV-0048", "bvid": "BV167411o7YN", "title": "【阴阳师】最简单的狗粮升星方案", "summary": "喜欢请三连，欢迎安利给其他喜欢阴阳师斗技的小伙伴。 有关于阴阳师游戏的各种需求，欢迎加入阴阳师交流群：1022691572", "like": 43063, "comment": 1085, "fav": 44348, "play": 712708, "coin": 35330, "share": 14752, "score": 0.4347, "rank": 48, "date": "2020-03-16", "url": "https://www.bilibili.com/video/BV167411o7YN", "is_hot": 0}, {"id": "BV-0049", "bvid": "BV1894y1i7sV", "title": "《阴阳师》纺愿缘结神CG丨再结前缘（CV：雨宫天）", "summary": "登场！跃动！比心！Wink！今天也是“缘”气满满~ 就算是生死别离也无法将羁绊湮灭，即便缘线已断，彼此之间的故事也不会终结—— 爱的力量一定能跨越一切，彼此呼应！ 「这些都是......大家与我的缘分！」  △《阴阳师》全新SP阶式神 纺愿缘结神 7月26日降临平安京，版本活动「再结前缘」将同步开启！完整CG在此展卷，角色主题曲《缘来 AIYAIYA!!!!!》现正公开~  △纺愿缘结神角色主题曲《缘来 AIYAIYA!!!!!》现已正式上线官方音乐平台，歌曲由@OnmyojiMusic音扬师 音乐工坊制作，欢迎大人点击音乐短片观看聆听，感受心间跳动的爱意吧~", "like": 63993, "comment": 4794, "fav": 15643, "play": 1566250, "coin": 25045, "share": 17958, "score": 0.4269, "rank": 49, "date": "2023-07-19", "url": "https://www.bilibili.com/video/BV1894y1i7sV", "is_hot": 0}, {"id": "BV-0050", "bvid": "BV1ne411P7G6", "title": "开局氪1w1！从非开始的阴阳师，想成为大佬的第二天！", "summary": "审核辛苦 我一定要成为大佬！ 好久没玩了，游戏理解可能有问题，大伙见谅！  然后秘闻的话大家可以看这个视频： 【阴阳师零练度通关所有秘闻9层（有兔子火机就可以）】 https://www.bilibili.com/video/BV1VW4y1t7rh/?share_source=copy_web&vd_source=1c65cefb59d8efdd80e981de8b98945e", "like": 79760, "comment": 2611, "fav": 12207, "play": 1484963, "coin": 62772, "share": 3572, "score": 0.4257, "rank": 50, "date": "2022-12-09", "url": "https://www.bilibili.com/video/BV1ne411P7G6", "is_hot": 0}, {"id": "BV-0051", "bvid": "BV1LL4y1i78L", "title": "《阴阳师》因幡辉夜姬CG | 比起那个冰冷的世界，你们更重要（CV：竹达彩奈）", "summary": "洗礼、赎罪，箭矢所向，只为了那“完美”的身份吗？ 这一次，我要聆听自己的心愿，守住所珍视的一切！ 「有你们在我身边，我便不再需要仰望。」   全新SP阶式神因幡辉夜姬（CV：竹达彩奈）将于11月24日正式降临，完整版CG奉上！  关于阴阳师手游 ↓↓↓ https://www.biligame.com/detail/?id=80", "like": 61200, "comment": 4791, "fav": 15973, "play": 1884735, "coin": 27816, "share": 14208, "score": 0.4178, "rank": 51, "date": "2021-11-19", "url": "https://www.bilibili.com/video/BV1LL4y1i78L", "is_hot": 0}, {"id": "BV-0052", "bvid": "BV1qJ411n7hb", "title": "【攻略】一周最少攒50蓝票？四分钟带你玩转阴阳师的僵尸寮", "summary": "来自十七的一点点小攻略", "like": 49620, "comment": 2121, "fav": 32000, "play": 1613826, "coin": 21758, "share": 15673, "score": 0.4107, "rank": 52, "date": "2020-01-12", "url": "https://www.bilibili.com/video/BV1qJ411n7hb", "is_hot": 0}, {"id": "BV-0053", "bvid": "BV1hx4y1W7Ub", "title": "《阴阳师》龙吟铃鹿御前CG丨蜃楼之变（CV：日笠阳子）", "summary": "被隐瞒的过去到底掩埋了何种真相？千丝万缕的线索尽皆指向异变之处，被刻世命控制的蜃气楼浮出海面。 突出重围终抵幻境核心，而前方等待着铃鹿御前的是......？ 「敢动我的人，斩！」  《阴阳师》全新版本「蜃楼之变」5月22日正式开启，全新SP阶式神 龙吟铃鹿御前（CV：日笠阳子 / 大汪）即将降临，完整CG在此展卷！", "like": 42756, "comment": 8598, "fav": 10737, "play": 2694074, "coin": 19879, "share": 17813, "score": 0.3915, "rank": 53, "date": "2024-05-14", "url": "https://www.bilibili.com/video/BV1hx4y1W7Ub", "is_hot": 0}, {"id": "BV-0054", "bvid": "BV1Vs411A7bK", "title": "《阴阳师》鬼切CG | 刀鸣散华，利刃登场（CV：鸟海浩辅）", "summary": "刀鸣散华，利刃登场，2018年8月，大江山的记忆即将开启！  关于阴阳师手游 ↓↓↓ https://www.biligame.com/detail/?id=80", "like": 39413, "comment": 4851, "fav": 26088, "play": 2383815, "coin": 17668, "share": 26047, "score": 0.3914, "rank": 54, "date": "2018-07-27", "url": "https://www.bilibili.com/video/BV1Vs411A7bK", "is_hot": 0}, {"id": "BV-0055", "bvid": "BV1aF411p7ap", "title": "【阴阳师】美妆班进修归来の建模师·来感受极致审美妆面【式神建模欣赏一】", "summary": "BGM：SPRING BREAK IN MEXICO   不要问为什么有些式神没有剪进来  被我藏在床上在[脱单doge]", "like": 50425, "comment": 2198, "fav": 25134, "play": 737305, "coin": 7301, "share": 15436, "score": 0.3764, "rank": 55, "date": "2022-01-20", "url": "https://www.bilibili.com/video/BV1aF411p7ap", "is_hot": 0}, {"id": "BV-0056", "bvid": "BV12B4y1C7Ws", "title": "《阴阳师》式神鉴赏 | 神堕八岐大蛇（CV：夏磊）", "summary": "嶙峋蛇骨在光芒裂隙中蜿蜒，偌大天穹间，锁链碰撞声回荡不绝。 一步一息，寸刃寸孽。伸出的指尖仿佛正引诱着灵魂，前往品尝罪恶的芬芳。 「这个世界，已经是属于罪恶的世界了。」 全新SP阶式神 神堕八岐大蛇（CV：夏磊 / 宫野真守）即将于5月18日降临平安京！", "like": 43046, "comment": 8758, "fav": 6749, "play": 1208365, "coin": 16664, "share": 21509, "score": 0.3731, "rank": 56, "date": "2022-05-09", "url": "https://www.bilibili.com/video/BV12B4y1C7Ws", "is_hot": 0}, {"id": "BV-0057", "bvid": "BV1R5411S7oY", "title": "《阴阳师》不知火新皮肤情报（CV：东山奈央）| 罗袖轻展，花笠舞歌", "summary": "不知火新皮肤·花笠舞歌即将上线，可通过「厄缘戏命，赤月重逢」联动召唤活动，使用神秘的符咒、勾玉、现世的符咒累计召唤100次获取。更多相关情报，还请大人们留意后续公告。大人们可点击下方视频查看动态效果~ 群花绽放飘洒海面，不远处传来了花笠节热闹的游行歌舞声。望着人群展露的欢快笑容，少女也换上一身花笠盛装，沉浸在庆典的欢乐中。", "like": 40687, "comment": 9513, "fav": 5437, "play": 780702, "coin": 13126, "share": 21265, "score": 0.3714, "rank": 57, "date": "2022-04-03", "url": "https://www.bilibili.com/video/BV1R5411S7oY", "is_hot": 0}, {"id": "BV-0058", "bvid": "BV1v7421d7Xm", "title": "大阴阳师逆天而行！开局氪⚡8000⚡，挑战30天从零大名士#01", "summary": "稍微有一些担心，据说yys最近流量不好。 三连加起来满2W咱们正式开启系列。  挑战时间从5月28到6月28日。  关于情感故事内容， 目前up主考研和做视频双线并行，累的跟傻狗一样 情感类的内容容易把我自己心态搞崩， 考完试咱们来一期。", "like": 63902, "comment": 1768, "fav": 15733, "play": 1574141, "coin": 39428, "share": 3457, "score": 0.3671, "rank": 58, "date": "2024-05-28", "url": "https://www.bilibili.com/video/BV1v7421d7Xm", "is_hot": 0}, {"id": "BV-0059", "bvid": "BV1ej411j7iY", "title": "阴阳师回坑玩家氪金5w，还能成为大佬吗？", "summary": "审核辛苦 特别感谢@bili骁骑   攻略来自：【【备战超鬼王】杞人忧天毫无必要 囤积资源才是王道】 https://www.bilibili.com/video/BV13z4y1K75b/?share_source=copy_web&vd_source=1c65cefb59d8efdd80e981de8b98945e", "like": 62051, "comment": 2301, "fav": 12951, "play": 1418264, "coin": 43552, "share": 3021, "score": 0.3546, "rank": 59, "date": "2023-12-01", "url": "https://www.bilibili.com/video/BV1ej411j7iY", "is_hot": 0}, {"id": "BV-0060", "bvid": "BV1rX4y157VD", "title": "【阴阳师】2021最新版究极屯屯鼠攻略，助你轻松月入数百抽！这些免费蓝票，免费勾玉你都拿到手了吗？因侍神令入坑的新人们不容错过~", "summary": "新年侍神令届时应该会给我们再吸引一波新玩家。给大家带来一个良心视频，祝大家看得开心~", "like": 40834, "comment": 2133, "fav": 26877, "play": 848004, "coin": 27733, "share": 9628, "score": 0.3475, "rank": 60, "date": "2021-02-12", "url": "https://www.bilibili.com/video/BV1rX4y157VD", "is_hot": 0}, {"id": "BV-0061", "bvid": "BV1Pt411T7sj", "title": "【阴阳师/攻略向】教你每周如何轻松攒到3000勾玉，以后抽卡再也不缺票子啦！", "summary": "哈，这次没有水视频了吧。 话说这字幕真的做的我心累，换了好多地方但还是有些字看不清，大家见谅一下。 不知道大家喜欢这种声音吗？本来要录自己的声音的，无奈麦克风换了，只好用谷歌翻译啦。 BGM：Minecraft Forest--- Nubby Cakums 喜欢的话就给个三连吧 结尾有小惊喜♂", "like": 39281, "comment": 1134, "fav": 31328, "play": 1356858, "coin": 23145, "share": 9980, "score": 0.3469, "rank": 61, "date": "2019-08-06", "url": "https://www.bilibili.com/video/BV1Pt411T7sj", "is_hot": 0}, {"id": "BV-0062", "bvid": "BV1pm4y1E767", "title": "阴阳师：入殓师，元结神，不见岳，不知火", "summary": "", "like": 10641, "comment": 19, "fav": 53456, "play": 2230534, "coin": 1531, "share": 45, "score": 0.3386, "rank": 62, "date": "2023-07-11", "url": "https://www.bilibili.com/video/BV1pm4y1E767", "is_hot": 0}, {"id": "BV-0063", "bvid": "BV1Cs411W7TN", "title": "【五毒巫毒】阴阳师最强平民攻略", "summary": "这只能算个小BUG，能提高首通御魂7，8，9，10层的速度。（御魂6以前大家应该都能过去···）不用BUG打也可以，就是很耗费时间，40级打御魂10不用BUG正常要打一个多小时，用BUG20多分钟过了。这个BUG不知道网易爸爸会不会改。反正没改之前先来造福广大非洲小伙伴一波。", "like": 1015, "comment": 8855, "fav": 28676, "play": 1023226, "coin": 16745, "share": 10841, "score": 0.3354, "rank": 63, "date": "2016-11-21", "url": "https://www.bilibili.com/video/BV1Cs411W7TN", "is_hot": 0}, {"id": "BV-0064", "bvid": "BV1U34y1B7ei", "title": "《阴阳师》梦寻山兔CG | 梦心留居，初念共寻（CV：丰崎爱生）", "summary": "「长大之后想成为什么样的人？当然是——想要当个暗中保护大家的大英雄啦！」 幻梦般的新年花火绽放瞬间，头戴斗笠的忍者少女与她的伙伴，穿越夜色的光影而去——  大人们通过参与1月19日开启的「兔兔忍法帖」活动，完成任务即可免费获得全新SP阶式神梦寻山兔（CV：丰崎爱生）！活动相关情报还请关注扫地工的后续报道~  关于阴阳师手游 ↓↓↓ https://www.biligame.com/detail/?id=80", "like": 46082, "comment": 5605, "fav": 6361, "play": 1145174, "coin": 14879, "share": 15802, "score": 0.3203, "rank": 64, "date": "2022-01-14", "url": "https://www.bilibili.com/video/BV1U34y1B7ei", "is_hot": 0}, {"id": "BV-0065", "bvid": "BV1D7421R7jF", "title": "《阴阳师》猫川CG | 泉涌财盈（CV：广濑裕也）", "summary": "远郊林间，猫川别馆盛名远扬、传闻无数。 至于孰真孰假？恐怕得亲自前往，方可分辨—— 「天人与你共浴、鬼王邀你对酌；汤泉所引水源，能包治百病....」 「客人您......真的不想成为这极乐世界的一员么？」 散落钱币沿红绳漂浮，汤泉后慵懒竖瞳投来一瞥—— 「感恩赏光，多谢惠顾」  《阴阳师》全新版本「泉涌财盈」6月19日正式开启，全新SSR阶式神 猫川（CV：广濑裕也 / 姜子翰）即将降临，式神CG在此展卷！", "like": 38465, "comment": 5490, "fav": 11658, "play": 1771744, "coin": 13032, "share": 16899, "score": 0.3183, "rank": 65, "date": "2024-06-11", "url": "https://www.bilibili.com/video/BV1D7421R7jF", "is_hot": 0}, {"id": "BV-0066", "bvid": "BV1Qg4y157rH", "title": "《阴阳师》 孔雀明王PV：破笼之舞 （CV:斋藤千和）", "summary": "贵族云集的华美舞宴，笼中孔雀翩然起舞，羽衣之下悄然隐匿着剧毒杀意。 她为自己尽兴而舞，直至裙摆染满鲜红，一如立于荆棘之上的血色玫瑰—— 「放出笼的不一定是观赏鸟，亦可能是剧毒的猛禽。」 此刻，我将破笼新生。  《阴阳师》全新SSR阶式神 孔雀明王 即将于5月24日降临！", "like": 41579, "comment": 6044, "fav": 6182, "play": 842124, "coin": 8816, "share": 15256, "score": 0.3104, "rank": 66, "date": "2023-05-08", "url": "https://www.bilibili.com/video/BV1Qg4y157rH", "is_hot": 0}, {"id": "BV-0067", "bvid": "BV17A411g7FZ", "title": "《阴阳师》x TV动画《鬼灭之刃》| 联动CG", "summary": "夜色降临，人潮涌动。漫步在平安京的街道上，跟随命运的指引，与来自异世的访客相逢，会有怎样奇妙的事情发生呢？  关于阴阳师手游 ↓↓↓ https://www.biligame.com/detail/?id=80", "like": 52489, "comment": 2564, "fav": 10658, "play": 2045470, "coin": 11226, "share": 8217, "score": 0.3094, "rank": 67, "date": "2021-02-06", "url": "https://www.bilibili.com/video/BV17A411g7FZ", "is_hot": 0}, {"id": "BV-0068", "bvid": "BV1XKc9eaEM7", "title": "《阴阳师》晴思日和坊CG丨平安守岁（CV：三森铃子）", "summary": "月光铺洒枝头，绒雪飘落手心，眼前景致变幻交错，曾经走过的万千气象，记载着大家宝贵的回忆。 「正是天气的交替变迁，才铸就了平安京不同的美丽景色。」 「不论刮风下雨，还是雪霁初晴，与阴阳师大人在一起的天气，就是最好的天气！」 雪后初霁晴空如洗，往昔记忆盛载于心。新的一年，也要给阴阳师大人送上最美好的祝愿~  《阴阳师》蛇年新春版本「平安雅宴」1月22日开启，全新SP阶式神 晴思日和坊（CV：三森铃子 / 刘雯）即将降临平安京！", "like": 33840, "comment": 2028, "fav": 24644, "play": 1843811, "coin": 17772, "share": 3611, "score": 0.3054, "rank": 68, "date": "2025-01-14", "url": "https://www.bilibili.com/video/BV1XKc9eaEM7", "is_hot": 0}, {"id": "BV-0069", "bvid": "BV1Fz411b798", "title": "【阴阳师】吐血总结38种黑蛋获取途径/御行达摩拿到手软！你还缺黑蛋吗？快看看吧", "summary": "其实黑蛋不难获得，什么东西都是 只要你肝 那就绝对不会缺的", "like": 44678, "comment": 991, "fav": 20220, "play": 639423, "coin": 13253, "share": 3630, "score": 0.3021, "rank": 69, "date": "2020-03-31", "url": "https://www.bilibili.com/video/BV1Fz411b798", "is_hot": 0}, {"id": "BV-0070", "bvid": "BV1vM4y1K7He", "title": "《阴阳师》式神鉴赏 | 空相面灵气（CV：花泽香菜）", "summary": "噩梦无尽循环，囚笼亦无法逃离，但被桎梏的灵魂终将苏醒。在虚幻而诡诞的梦境尽头，只有怀中阖上双眸的她，是唯一的「真相」。", "like": 43300, "comment": 4267, "fav": 7895, "play": 826630, "coin": 14008, "share": 18774, "score": 0.2916, "rank": 70, "date": "2021-07-13", "url": "https://www.bilibili.com/video/BV1vM4y1K7He", "is_hot": 0}, {"id": "BV-0071", "bvid": "BV1JA411X7CQ", "title": "开局氪1w4！从名士开始的阴阳师！想成为大佬的第三天！", "summary": "审核辛苦  感谢攻略提供@bili骁骑    娱乐视频非技术视频！斗技和技能讲解可能有些东西没讲到，比如季释放不同季节技能后获得保命效果，释放相同技能效果时获得真伤加成，还有3技能可以进化为四季大葬，觉得视频里没用到所以也没讲，见谅！因为是新区斗技很多东西理解的不够全乎。  有段视频引用：【斗 鸡(只因)】 https://www.bilibili.com/video/BV1je411K7Fp/?share_source=copy_web&vd_source=1c65cefb59d8efdd80e981de8b98945e", "like": 56293, "comment": 1593, "fav": 6278, "play": 1244816, "coin": 30552, "share": 2051, "score": 0.2802, "rank": 71, "date": "2022-12-21", "url": "https://www.bilibili.com/video/BV1JA411X7CQ", "is_hot": 0}, {"id": "BV-0072", "bvid": "BV1PF411W779", "title": "铃彦姬主题曲MV《Internal Burn》 世界花滑冠军张丹倾情演绎！", "summary": "圣火跃动，自雪峰之巅燃起，由花样滑冰世界冠军张丹倾情演绎的SSR阶式神铃彦姬角色主题曲《Internal Burn》印象花滑MV正式公开！ 铃彦姬角色主题曲《Internal Burn》现已上架官方音乐平台，大人可前往收听！ 灼热的气息在凛冽下凝成炽烈浓雾，她从炽雾中来，以冰刀破开冰面的道道痕迹，如同那寒雪消融却再度凝结余下的印记。", "like": 47671, "comment": 1755, "fav": 11091, "play": 845746, "coin": 24944, "share": 5393, "score": 0.277, "rank": 72, "date": "2022-01-24", "url": "https://www.bilibili.com/video/BV1PF411W779", "is_hot": 0}, {"id": "BV-0073", "bvid": "BV1az4y1776D", "title": "《阴阳师》纺愿缘结神PV：结缘，此刻！（CV：雨宫天）", "summary": "想要广结善缘，却为求缘无门苦恼？想要修复羁绊，却不知追寻何处？看到这条视频的你有福啦！  从今日起，缘结神社将开启全新业务！平安京最强业务员——缘结神即刻出动，全心全意为您清扫一切结缘阻碍，修复一切结缘漏洞！平安一线牵，珍惜这段缘~缘结神社承诺不成功不收费，无期限免费售后！  缘结神社持续营业中，欢迎前来预约~一切都交给本神明吧！  ﻿《阴阳师》全新SP阶式神 纺愿缘结神 即将于7月26日降临！", "like": 42398, "comment": 4633, "fav": 4648, "play": 776874, "coin": 9497, "share": 14534, "score": 0.2769, "rank": 73, "date": "2023-07-15", "url": "https://www.bilibili.com/video/BV1az4y1776D", "is_hot": 0}, {"id": "BV-0074", "bvid": "BV19Q4y1B7cW", "title": "假如原神的抽卡动画是阴阳师", "summary": "图个乐子，不要引战哦 点个赞吧~ 第二期：BV11h411J7Vs 第三期：BV1Mb4y1h7PY", "like": 52103, "comment": 1418, "fav": 5674, "play": 723129, "coin": 4169, "share": 3028, "score": 0.2569, "rank": 74, "date": "2021-10-14", "url": "https://www.bilibili.com/video/BV19Q4y1B7cW", "is_hot": 0}, {"id": "BV-0075", "bvid": "BV1d4411M7F9", "title": "【阴阳师】700抽！画符手都僵硬了！当500抽时100%概率SP般若是你想象的那样嘛？这是实验失败了？", "summary": "这次是非了嘛！！！", "like": 39968, "comment": 2946, "fav": 8214, "play": 758167, "coin": 42931, "share": 3898, "score": 0.2542, "rank": 75, "date": "2019-06-06", "url": "https://www.bilibili.com/video/BV1d4411M7F9", "is_hot": 0}, {"id": "BV-0076", "bvid": "BV1Mp4y1Q7VT", "title": "【阴阳师】这应该是阴阳师最欧的十连了吧", "summary": "(✿✪‿✪｡)ﾉ♡视频是我纯剪辑的。网易要是良心我女装 倒立 拉稀！（狗头保命）", "like": 43560, "comment": 1711, "fav": 9169, "play": 1258195, "coin": 13086, "share": 11532, "score": 0.2492, "rank": 76, "date": "2020-05-08", "url": "https://www.bilibili.com/video/BV1Mp4y1Q7VT", "is_hot": 0}, {"id": "BV-0077", "bvid": "BV15B4y1v7Un", "title": "【阴阳师】每周每天都该做些啥？新手必看系列", "summary": "觉得有用的话，点个赞吧ヾ(•ω•`)o 往期视频： 超鬼王1.23亿积分开箱 BV1fR4y1G7Yq 2万张结界卡合成 BV1aT4y1v7UT 随机御魂系列 BV1UZ4y1t7s2 强魂系列 BV1454y1Z7DZ", "like": 25759, "comment": 2112, "fav": 19791, "play": 723567, "coin": 11707, "share": 7527, "score": 0.2479, "rank": 77, "date": "2022-07-13", "url": "https://www.bilibili.com/video/BV15B4y1v7Un", "is_hot": 0}, {"id": "BV-0078", "bvid": "BV1kK4y1D7QQ", "title": "《阴阳师》式神鉴赏 | 蝉冰雪女（CV：诹访彩花）", "summary": "樱吹之赤、晴空之靛，日暮时夕阳与天际交织的绛紫……春天比想象中更加斑斓。 北归飞鸟的落羽、河船渡人的桨声……春天也比想象中更加喧闹。  这个世界纷彩异常，我这颗封冻的心也能像其他人一样，体会到那些吗？", "like": 35540, "comment": 3919, "fav": 5308, "play": 827714, "coin": 7503, "share": 14896, "score": 0.2397, "rank": 78, "date": "2021-03-09", "url": "https://www.bilibili.com/video/BV1kK4y1D7QQ", "is_hot": 0}, {"id": "BV-0079", "bvid": "BV1L4411q73c", "title": "【阴阳师】什么？蓝票不够？你在逗我吧！／蓝票获取方法合集／史上最全蓝票获取方法", "summary": "三连三连三连三连三连三连三连三连三连三连三连三连三连三连三连三连三连三连三连三连三连三连三连三连三连三连三连三连三连三连三连三连三连三连三连三连三连三连三连三连三连三连三连三连三连三连三连三连三连三连三连三连三连三连三连三连  有建议请一定要在评论区给up留言呀！！！谢谢你们的支持，我会更加努力的❤️ （点赞真的很重要！请不要像上期视频一样！收藏比竟然点赞多！蓝瘦香菇）", "like": 38337, "comment": 959, "fav": 12886, "play": 590931, "coin": 26347, "share": 1749, "score": 0.235, "rank": 79, "date": "2019-08-29", "url": "https://www.bilibili.com/video/BV1L4411q73c", "is_hot": 0}, {"id": "BV-0080", "bvid": "BV1ZE411W73P", "title": "此刻，一位阴阳师还没有意识到问题的严重性，什么？能让我团灭的阵容？", "summary": "2333过气up主希望这个视频\n 哎，反正没人看了，哭哭", "like": 41110, "comment": 1455, "fav": 8815, "play": 1389238, "coin": 6613, "share": 17755, "score": 0.2325, "rank": 80, "date": "2020-03-06", "url": "https://www.bilibili.com/video/BV1ZE411W73P", "is_hot": 0}, {"id": "BV-0081", "bvid": "BV11W411x7Gg", "title": "十二个阴阳师必练式神，你都拥有了吗？", "summary": "相关游戏: 阴阳师 简介补充: 微博必练式神名单的视频补完版，加入了御魂选择的建议。 选练式神正在锐（wu）意（xian）制（yan）作（qi）中", "like": 14404, "comment": 5502, "fav": 12827, "play": 1913622, "coin": 5136, "share": 3527, "score": 0.2312, "rank": 81, "date": "2018-03-05", "url": "https://www.bilibili.com/video/BV11W411x7Gg", "is_hot": 0}, {"id": "BV-0082", "bvid": "BV18B4y1F7VN", "title": "《阴阳师》式神鉴赏 | 阿修罗（CV：小西克幸）", "summary": "万鬼哭嚎的深渊尽头，充斥着杀戮与争斗。不灭的烈火吞噬弱者的悲鸣，力量是此地唯一的法则。以骸骨为王座，深渊的至强者俯瞰血海中的一众魔神。 「我阿修罗，将带领你们，撕碎那无垢的天域！」", "like": 32600, "comment": 3405, "fav": 6617, "play": 770528, "coin": 11039, "share": 6355, "score": 0.2254, "rank": 82, "date": "2021-05-18", "url": "https://www.bilibili.com/video/BV18B4y1F7VN", "is_hot": 0}, {"id": "BV-0083", "bvid": "BV1NJ411z7Ny", "title": "《非洲阴阳师的日常》10000蓝票，史上最最最悲惨的抽卡实况！", "summary": "蓝票不够勾玉来凑，非极必欧破釜沉舟！ SP天剑心韧鬼切10000发代抽以后再抽自己的号会怎么样？ 我再充钱就真的要吃土了！", "like": 41405, "comment": 1222, "fav": 7860, "play": 708314, "coin": 41162, "share": 3051, "score": 0.2236, "rank": 83, "date": "2019-12-01", "url": "https://www.bilibili.com/video/BV1NJ411z7Ny", "is_hot": 0}, {"id": "BV-0084", "bvid": "BV1uw411S7e4", "title": "《阴阳师》式神鉴赏丨天照（CV：中原麻衣）", "summary": "夕落时分降临的日光，真的会没入黑暗吗？ 世间若无方圆，便定规立则；善恶无边，则躬身裁决 若黑暗即将吞噬此间一切，那么，就由我来成为太阳！ 「光可从来不会畏惧黑暗，不必害怕，我来了。」  《阴阳师》全新SSR阶式神 天照（CV：中原麻衣 / 黄莺）即将于9月20日降临平安京！", "like": 29092, "comment": 4084, "fav": 4629, "play": 720201, "coin": 11325, "share": 14575, "score": 0.2139, "rank": 84, "date": "2023-09-10", "url": "https://www.bilibili.com/video/BV1uw411S7e4", "is_hot": 0}, {"id": "BV-0085", "bvid": "BV113411p7f4", "title": "【阴阳师】146个方案可选 低/中/高/最高练度4套御魂整理方案划分 一键二维码扫方案码码导入 一条龙服务 一步到位 正式服+体验服通用", "summary": "这一年来，一直在整理和优化1年前发布的御魂整理攻略， 从开始的逐个手动挑选，到方案预设，再到二维码导入， 属实是越来越便捷了，愿阴阳师越做越好吧！ 随便让你们体验一下一下‘变声期’老男人的配音变化全过程（左上角）。  2022年3月30日 18:26:21 【最高练度】强化方案更新公告： 此前导入过最高练度方案的痒痒鼠请删掉所有强化方案导入以下二维码即可。 更新内容： 新增部分有用类型4条腿御魂保留方案 （例如地藏，主生命加成，副属性生命加成和暴击会保留） 新增攻击加成+暴击4条腿副属性保留 （共潜，招财猫，珍珠等）PVP斗技的聆海金鱼姬可能会用到 新增6号位攻击加成，副属性双暴的4条腿御魂类型。（已在【中等练度】和【高练度】的强化方案中更新，需要此类型的小伙伴请扫视频或者专栏里的对应二维码，或者手动把强化方案中，3条•双暴这一条，最底下的数量选上4条即可，原本只选了3条） 视频和专栏均已更新为最新版", "like": 19876, "comment": 985, "fav": 21652, "play": 478865, "coin": 20021, "share": 7488, "score": 0.2132, "rank": 85, "date": "2022-03-23", "url": "https://www.bilibili.com/video/BV113411p7f4", "is_hot": 0}, {"id": "BV-0086", "bvid": "BV194411z7A9", "title": "阴阳师式神现状", "summary": "希望您看的开心。", "like": 29103, "comment": 1804, "fav": 12009, "play": 780170, "coin": 16128, "share": 19243, "score": 0.2107, "rank": 86, "date": "2019-08-25", "url": "https://www.bilibili.com/video/BV194411z7A9", "is_hot": 0}, {"id": "BV-0087", "bvid": "BV1Ps411b7Mr", "title": "【总监】教你画出比SSR还好的式神，画符原来如此简单。【阴阳师】", "summary": "如此简单的画符技巧 你学会了吗？ 请关注我的新浪微博：weibo.com/zhushaoqiu", "like": 1681, "comment": 6838, "fav": 12916, "play": 2145085, "coin": 29604, "share": 9215, "score": 0.2085, "rank": 87, "date": "2016-09-30", "url": "https://www.bilibili.com/video/BV1Ps411b7Mr", "is_hot": 0}, {"id": "BV-0088", "bvid": "BV1Ms4y1174h", "title": "《阴阳师》寻森小鹿男PV：森守之心（CV：河西健吾）", "summary": "林中灾厄蔓延，心怀守护之念的鹿人族少年，伴鼓声毅然奔袭。 穿枯林越荒山，只为寻得昔日遥乡故景。传说中拯救森林的希望，会在归路尽头吗？ 「这一次，我不会再退缩。」  《阴阳师》全新SP阶式神 寻森小鹿男（CV：河西健吾 / 姚铭舜）即将于6月28日降临！", "like": 35521, "comment": 3119, "fav": 2473, "play": 766477, "coin": 4193, "share": 10264, "score": 0.2076, "rank": 88, "date": "2023-06-17", "url": "https://www.bilibili.com/video/BV1Ms4y1174h", "is_hot": 0}, {"id": "BV-0089", "bvid": "BV1TM4y1V7Jc", "title": "【阴阳师】SP绘世花鸟卷 实战攻略：3技能占对面千姬召唤位，PVE群体传导增伤。两开花人权卡？！错，很难用！", "summary": "怎么说呢，初步玩下来的感觉，太垃了。我对这只式神已经无力吐槽了。", "like": 31708, "comment": 2239, "fav": 7323, "play": 497260, "coin": 24242, "share": 3415, "score": 0.2028, "rank": 89, "date": "2021-08-18", "url": "https://www.bilibili.com/video/BV1TM4y1V7Jc", "is_hot": 0}, {"id": "BV-0090", "bvid": "BV15s4y1g7F8", "title": "《阴阳师》式神鉴赏丨孔雀明王（CV：斋藤千和）", "summary": "血宴终末，复仇的孔雀之火汹汹燃烧，燃尽曾经一切过往。 身披罪业之羽，羽扇半掩处，那摄人心魄的双眸，此刻，正审视着自己的不二之臣。 「初次见面，我乃孔雀女王，轻吻我的手背，向我宣誓忠诚吧。」  《阴阳师》全新SSR阶式神 孔雀明王（CV：斋藤千和 / 钟可）5月24日降临平安京！", "like": 31464, "comment": 3224, "fav": 3617, "play": 759257, "coin": 6121, "share": 9017, "score": 0.2004, "rank": 90, "date": "2023-05-11", "url": "https://www.bilibili.com/video/BV15s4y1g7F8", "is_hot": 0}, {"id": "BV-0091", "bvid": "BV1Vs4y1a7yh", "title": "《阴阳师》修罗鬼童丸CG | 修罗猎戏（CV：KENN）", "summary": "欲望、杀局、罪恶，赤色罗网弥天而布。 狩猎人性的锁链尽头，正是「他」渴望已久的归宿—— 「小心，不要迷路。」 「踏过同类的身躯，以身涂地，用灵魂拥抱这场盛大而欢欣的狩猎吧。」  《阴阳师》全新版本「修罗猎戏」2月22日开启，全新SP阶式神 修罗鬼童丸（CV：KENN / 王保顺）即将降临，式神CG展卷！  关于阴阳师手游 ↓↓↓ https://www.biligame.com/detail/?id=80", "like": 32094, "comment": 2565, "fav": 5167, "play": 1296907, "coin": 5314, "share": 10801, "score": 0.1986, "rank": 91, "date": "2023-02-13", "url": "https://www.bilibili.com/video/BV1Vs4y1a7yh", "is_hot": 0}, {"id": "BV-0092", "bvid": "BV1x1UeB8ELK", "title": "挑战霸服阴阳师，天都塌了", "summary": "从无名小卒一路冲进斗技榜前五十！只要兄弟们爱看，下期视频继续猛猛爆氪拿到平将门接着干！", "like": 23860, "comment": 2649, "fav": 5664, "play": 924019, "coin": 10306, "share": 4030, "score": 0.1709, "rank": 92, "date": "2025-11-27", "url": "https://www.bilibili.com/video/BV1x1UeB8ELK", "is_hot": 0}, {"id": "BV-0093", "bvid": "BV1cJ411M7Zb", "title": "【阴阳师】魅力值怎么领取？只会送礼不会领？萌新向教程", "summary": "qq浏览器竟然有人盗我视频，真的无语，我一个萌新的视频也能被盗。感谢那位粉丝小可爱的反馈₍ᐢ •⌄• ᐢ₎ 记得三连！白嫖请发个弹幕吧！ 谢谢支持啦！", "like": 33937, "comment": 632, "fav": 5659, "play": 628765, "coin": 15664, "share": 1872, "score": 0.1702, "rank": 93, "date": "2019-09-27", "url": "https://www.bilibili.com/video/BV1cJ411M7Zb", "is_hot": 0}, {"id": "BV-0094", "bvid": "BV1XG411p7JM", "title": "《阴阳师》式神鉴赏丨心狩鬼女红叶（CV：桑岛法子）", "summary": "落枫消散，却难掩美丽的破碎躯壳。热烈而真实的炽心似回应般在手中跳动，万叶炽燃之时，重生的红枫再无拘束。 「万物萧瑟，唯红枫傲骨，肆意而生。」  全新SP式神心狩鬼女红叶（CV：桑岛法子 / 蔡娜）7月27日降临平安京！式神展示在此奉上~", "like": 23775, "comment": 3021, "fav": 2911, "play": 726316, "coin": 3326, "share": 7885, "score": 0.1623, "rank": 94, "date": "2022-07-18", "url": "https://www.bilibili.com/video/BV1XG411p7JM", "is_hot": 0}, {"id": "BV-0095", "bvid": "BV1Du411o744", "title": "【阴阳师】万象猿屋全阵容打法推荐 赢在起跑线 手把手分P教学  心血之作 备战必看 持续更新 新版超鬼王 正式服可用", "summary": "全攻略由本人亲力制作，力量有限，如有纰漏或错误请私信或评论指出，感谢。 本攻略在体服更新第4天完成，后续如有更好的阵容及优化我会及时更改， 也欢迎各位大佬留言建议，届时可随时回来查看或者转发给正式服的小伙伴。 基于体验服2021/10/27版本制作。  修改记录： （如果某分P无法播放，刷新页面即可） 2021/10/30 22:17 P3 增加帝释天技能描述 二技能至少要满 P2 增加清姬星级描述，5星堆命中和生命即可，修改千姬文案描述，增加技能要求  2021/10/30 22:37 铃鹿御前阵容增加文案：一目连可成换匣中少女  2021/10/31 10:51 增加尾P，所有目前的自用阵容一览 修改荒阵容，千姬换食灵等  2021/10/31 14:55 新增帝释天超鬼王阵容打法  2021/10/31 16:04 空相面灵气增加一套阵容 体服现在可以用 修改帝释天群体阵容文案（特攻输出不用带速度）  2021/10/31 20:48 分P结尾增加了阵容整合 练度高的全图鉴玩家可自查 阿修罗超鬼王新增一个阵容 强力一波流  2021/11/1 1:45 浮世青行灯阵容御魂调整 增加操作打法及注意事项  2021/11/1 11:35 鬼吞超鬼王增加一个阵容  2021/11/2 12:39 单体通用阵容在结尾增加一个阵容  2021/11/2 22:36 合集更新最后分P合集，微调，可忽略。  2021/11/4 13:04 新增正式服DAY2 茶几阵容  2021/11/4 13:04 修改最后分P的阵容 之前荒和八岐大蛇的阵容放错了（对应分P没错）  2021/11/5 15:06 增加DAY3全自动阵容  2021/11/6 1:40 增加DAY4全自动阵容  2021/11/7 1:42 增加DAY5全自动阵容 EDGNB  2021/11/8 1:05 增加DAY6全自动阵容 全员刮痧日 手动效果更佳  2021/11/9 0:10 增加DAY7全+半自动阵容 完结撒花 感谢陪伴", "like": 18613, "comment": 1314, "fav": 9435, "play": 521428, "coin": 20642, "share": 4279, "score": 0.1453, "rank": 95, "date": "2021-10-30", "url": "https://www.bilibili.com/video/BV1Du411o744", "is_hot": 0}, {"id": "BV-0096", "bvid": "BV13u411k7fz", "title": "【阴阳师】开局313%群攻数值怪：SP神堕八岐大蛇 保姆级攻略+实战！短线VS阿修罗，长线VS铃彦姬 对比测试。", "summary": "太舒爽了。", "like": 19111, "comment": 2539, "fav": 3800, "play": 639997, "coin": 11802, "share": 2755, "score": 0.1395, "rank": 96, "date": "2022-05-11", "url": "https://www.bilibili.com/video/BV13u411k7fz", "is_hot": 0}, {"id": "BV-0097", "bvid": "BV1c54y1G7St", "title": "【阴阳师】全游最难御魂副本：永生之海4层 各种高低配阵容+攻略。带5狗粮，16秒通关4层！萤草白狼鬼使黑就业！", "summary": "这个副本我是真滴没什么好说的。  攻略阵容做的非常详细，求个一键三连", "like": 21350, "comment": 1692, "fav": 4575, "play": 648534, "coin": 12193, "share": 3487, "score": 0.1359, "rank": 97, "date": "2021-06-09", "url": "https://www.bilibili.com/video/BV1c54y1G7St", "is_hot": 0}, {"id": "BV-0098", "bvid": "BV1KT4y127g2", "title": "《阴阳师/攻略》每周5000勾玉绝对不是问题，2022最新屯屯鼠攻略。", "summary": "喜欢的给我个三连呗！ 进阶屯屯鼠攻略  此攻略适合有时间肝的屯屯鼠，数据为更贴切，不确定数量取较小值，  商店礼包，悬赏任务，寮活动，斗技，协同对弈等不确定因素不计算  每日:1.结界卡寄养3次:每次估算50勾玉，每天150勾玉(每周150*7=  1050勾玉)  2.自身结界卡每小时估算为6勾玉，每天24*6=144勾玉(每周1  44*7=1008勾玉)  3.地鬼:摸2个1级鬼王，20*2=40勾玉(每周40*7=280勾玉)  4.宠物协战:估算为10勾玉(每周10*7=70勾玉)  5.永久勾玉卡:5勾玉/6小时，每天20勾玉(每周20*7=140勾  玉)  6.好友协战50次:每天50勾玉(每周50*7=350勾玉)  7.结界突破:每30次45勾玉，清理两轮，每天90勾玉(每周90*  7=630勾玉)  8.逢魔之时:每次1-2个黑蛋碎片，估算每天1片(一周估算7  片)  每周:1.分享:蓝票1  2.杂货铺购买:勋章:蓝票2，黑蛋1荣耀:蓝票*2，黑碎  *2  魅力:蓝票1黑碎*2  3.寮商店:蓝票*2，黑碎礼包(保底黑碎3片)  3.每周地鬼分享:20勾玉  4.每周秘闻分享:20勾玉", "like": 13792, "comment": 1255, "fav": 11023, "play": 582747, "coin": 6091, "share": 2127, "score": 0.1343, "rank": 98, "date": "2022-01-21", "url": "https://www.bilibili.com/video/BV1KT4y127g2", "is_hot": 0}, {"id": "BV-0099", "bvid": "BV17s411a7ay", "title": "阴阳师CV鬼畜剪辑，玩过的人看这条视频笑着笑着就哭了【魔力TV】", "summary": "非洲人玩阴阳师抽ssr抽到鬼畜，玄不救非氪不改命，抽卡死循环你能坚持多久，据说看到最后的朋友都脱非了。", "like": 1808, "comment": 2652, "fav": 13844, "play": 704652, "coin": 7666, "share": 8946, "score": 0.1312, "rank": 99, "date": "2016-12-23", "url": "https://www.bilibili.com/video/BV17s411a7ay", "is_hot": 0}, {"id": "BV-0100", "bvid": "BV1mb41117ZZ", "title": "【阴阳师】一周白赚六千勾？屯屯鼠是如何养成的！", "summary": "半养老玩家出个攻略向视频……第一次配解说，不好的地方多担待了……QAQ 有帮助的话可以三连支持一下嗷", "like": 11828, "comment": 1072, "fav": 11861, "play": 646347, "coin": 6037, "share": 4412, "score": 0.1278, "rank": 100, "date": "2019-02-18", "url": "https://www.bilibili.com/video/BV1mb41117ZZ", "is_hot": 0}, {"id": "BV-0101", "bvid": "BV1jj411f7Xg", "title": "【阴阳师抽卡】十连抽100％必定出ssr的符号！", "summary": "点个赞哦~点个赞哦~点个赞哦~祝点赞的各位欧气满满欧气爆棚欧皇附体！一发出货！必出未收录！身体健康！逢考必过！心想事成！要啥来啥！", "like": 20681, "comment": 1319, "fav": 4643, "play": 511950, "coin": 3188, "share": 1278, "score": 0.1263, "rank": 101, "date": "2020-02-23", "url": "https://www.bilibili.com/video/BV1jj411f7Xg", "is_hot": 0}, {"id": "BV-0102", "bvid": "BV1pp4y197tx", "title": "【阴阳师】必出两个SP会发生什么！都送给你们！", "summary": "欢迎投稿哦~ 如果需要投稿可以找 up 痒痒鼠交流群：983673803", "like": 27806, "comment": 865, "fav": 1233, "play": 903169, "coin": 1573, "share": 740, "score": 0.1257, "rank": 102, "date": "2020-05-09", "url": "https://www.bilibili.com/video/BV1pp4y197tx", "is_hot": 0}, {"id": "BV-0103", "bvid": "BV1GP4y1Q777", "title": "【阴阳师】「六道之门」无印记椒图极评分打法！0基础入门保姆式教学！", "summary": "※技能选择:    优先[柔风抱暖]3~4级、   [妖力化身]2级、[六道暴虐]5级、   [细雨化屏]3级    ※没千姬换其他水系带火灵御魂要求一样   反正后期全靠buff输出 ※有心思可以自己规划最佳路线   或者随缘乱走、只走左或者只走右  ※极评分需要2个攻击道具、一个防御道具  (也未必但有最好) ※个人感觉30回合内打完才有极评价  ※式神不一定要6星 5星就行了  水系式神有很多、准备一个水系输出  鲤鱼精必备不然容易掉血量   其他基本可以随意水系 (大小指SP/SSR)  大小浪川、蟹姬、大小金鱼姬、海坊主、铃鹿御前  惠比寿、化鲸、夜叉、河童、鲤鱼精、影鳄、   碳治郎、雨女等  (御魂配置差点都无所谓 后期靠buff输出)  记得三连我的宝！", "like": 9336, "comment": 1296, "fav": 6680, "play": 598965, "coin": 4782, "share": 5723, "score": 0.0931, "rank": 103, "date": "2022-12-04", "url": "https://www.bilibili.com/video/BV1GP4y1Q777", "is_hot": 0}, {"id": "BV-0104", "bvid": "BV1Yr4y1H7ja", "title": "阴阳师2022新手必看的极不推荐养成式神", "summary": "阴阳师2022新手必看的极不推荐养成式神", "like": 5328, "comment": 3641, "fav": 882, "play": 747680, "coin": 384, "share": 988, "score": 0.091, "rank": 104, "date": "2022-04-17", "url": "https://www.bilibili.com/video/BV1Yr4y1H7ja", "is_hot": 0}, {"id": "BV-0105", "bvid": "BV1hT411x78W", "title": "【阴阳师】2023年十大必练SSR式神", "summary": "本期视频盘点2023年必练十大SSR式神。", "like": 10981, "comment": 1304, "fav": 4442, "play": 652288, "coin": 2215, "share": 1802, "score": 0.0869, "rank": 105, "date": "2023-04-06", "url": "https://www.bilibili.com/video/BV1hT411x78W", "is_hot": 0}, {"id": "BV-0106", "bvid": "BV1ob411G72c", "title": "【阴阳师】八岐大蛇平安奇谭全流程90分钟通关攻略！", "summary": "平安奇谭攻略建议： 1. 利用好第一次战斗以及章节结束时的随机式神奖励，随出强力式神，随不到读档重新来。推荐第一次战斗后拿到萤草、酒吞、天狗、等强力式神后再继续游戏。第一章结束队伍中必须有治疗。 2. 不要沉迷随机式神，如无酒吞那么兵佣+雪女可以用全程，一共需要准备6-7个主力式神，剩下的位置第一次战斗随机一个，第一章结束式神传送随机一个，只需要再随机1、2个式神即可。过渡抽式神反而会增加难度。 3. 开局几次战斗凑够5个式神后，所有战斗奖励都选择金币，金币用来觉醒升星强化式神，优先给主输出、奶、肉盾强化，后续再给次输出和控制强化。 4. 式神全部强化完之后留金币用来强化御魂买御魂，每章节都会有一次进入御魂商店的机会，攒够几百金币再进去。 5. 奖励选择路线：前几次战斗随机式神——第一章第二章随机金币用来强化式神——式神强化完从第三章开始随机御魂到结束。", "like": 8475, "comment": 824, "fav": 6917, "play": 622220, "coin": 4566, "share": 2943, "score": 0.0817, "rank": 106, "date": "2019-04-20", "url": "https://www.bilibili.com/video/BV1ob411G72c", "is_hot": 0}, {"id": "BV-0107", "bvid": "BV1Ax411C7MS", "title": "【阴阳师】平民玩家如何攒出2W勾玉~（攒勾玉实用教程~）", "summary": "攒勾玉无非两种途径，一种花时间，一种花钱，今天教大家不花钱如何科学的攒勾玉。 当然如果你只会攒无节制的花0.0也是立马变的身无分文hhhh，如果大家有需要的话我可以给大家做一个如何用正确的姿势去买御魂，如果没人需要那就算拉~祝大家都能攒到很多很多勾玉，或者在赚到很多的人民币去买勾玉hhh~微博@乐于助人的小奇", "like": 2356, "comment": 1758, "fav": 6702, "play": 632882, "coin": 1812, "share": 1651, "score": 0.0751, "rank": 107, "date": "2017-03-06", "url": "https://www.bilibili.com/video/BV1Ax411C7MS", "is_hot": 0}, {"id": "BV-0108", "bvid": "BV1xf421S7i2", "title": "御魂差？不会调整？超低配27秒神罚阵容，手把手教学御魂调整搭配【阴阳师、挂机、魂土、魂王、萌新区玩家、挖土、金币、突破、勾玉、自选御魂活动、寮30、阴阳寮】", "summary": "视频制作不易，如果您喜欢小贱，请记得关注！ 长按、点赞、投币、一键三连。 别忘了分享给身边打不过去的朋友 您的支持，是我进步最大的动力！", "like": 7608, "comment": 1074, "fav": 4468, "play": 500707, "coin": 3857, "share": 2441, "score": 0.0693, "rank": 108, "date": "2024-05-02", "url": "https://www.bilibili.com/video/BV1xf421S7i2", "is_hot": 0}, {"id": "BV-0109", "bvid": "BV19K4y1U7st", "title": "【阴阳师】史上最快！12s魂土。", "summary": "感谢樾姐姐（b站id@月ぷ怃梦)的平安京第一狂姬烬（狗头)以及精确计算（还被我花了1千多体力doge)，感谢这个b  站用户@不可结缘缘结神的攻攻爆伤2.1烬，半夜3点多陪我测（虽然差了2w多没打死）感谢深夜看到我动态专程去跑了一下狂姬面板的各位好兄弟（不论达没达标）。应该是当前版本最快魂土了。再次谢谢大家。", "like": 11479, "comment": 1060, "fav": 1716, "play": 1249164, "coin": 2657, "share": 6342, "score": 0.0686, "rank": 109, "date": "2021-03-16", "url": "https://www.bilibili.com/video/BV19K4y1U7st", "is_hot": 0}, {"id": "BV-0110", "bvid": "BV1N4411778e", "title": "阴阳师伪神降临最后十分钟壮观万人在线", "summary": "啾啾啾", "like": 7475, "comment": 1197, "fav": 1679, "play": 561979, "coin": 684, "share": 799, "score": 0.0554, "rank": 110, "date": "2019-05-22", "url": "https://www.bilibili.com/video/BV1N4411778e", "is_hot": 0}, {"id": "BV-0111", "bvid": "BV1gE411u7iV", "title": "【阴阳师】4鬼切神仙斗技 一秒39刀   对面：我打个锤子", "summary": "欢迎投稿~ 如果需要投稿可以找 up  痒痒鼠交流群：983673803 （福利~带群员真蛇哦）", "like": 11607, "comment": 366, "fav": 1385, "play": 543706, "coin": 1353, "share": 3764, "score": 0.0534, "rank": 111, "date": "2020-03-10", "url": "https://www.bilibili.com/video/BV1gE411u7iV", "is_hot": 0}, {"id": "BV-0112", "bvid": "BV1P4411P7Ss", "title": "【阴阳师】逢魔五十勾玉换不知火，这么好的事请给我来一打！", "summary": "你还记得 第一次接触手游那是什么时候吗？ 在离开了插卡游戏机和DVD 之后 终于有了一台智能机 还记得那时候 下载在手机里的小说和单机游戏 在疯狂肝宠物小精灵的那些个日月之后， 我下载了亡灵杀手等一大堆单机游戏 其中印象最深刻的莫过于—— 纪念碑谷和别踩钢琴块了…… 之后改变我命运的联网手游 应该就是之后的天天系列和秦时明月了 那时候和表哥第一次遇见并重温认识了秦时 我百度竟然找到了手游 这一玩就是两年 而回家过年热的 天天酷跑和天天飞车打飞机 也是那些年 幼稚的坚持…… 游戏大概就是这么一回事 玩的时候 没日没夜的算计安排 可是就算是肝疼累得要死 还是舍不得放手 而当你真正放手的那一刻 或许是解脱 或许是遗忘 就像我 不玩了秦时明月 不玩了赛尔号 这些年就没怎么想过了 因为我们 很久就会忙于他物 会有新的故事新的想法  偶尔也会怀念也会回去瞅一眼 但最后还是选择放手 因为你已经回不去了 现在的你不会是曾经的你 却也不是完全改变…… 没有什么是永恒不变的 但也没有什么会彻底磨灭—— 生命也就是这样吧！ 我们会成长 会改变 但这没什么不好…… 反而 如果你能想好 一切可以很美好——  阴阳师是我高中很重要的一部分 是我第一次在私人生活 对外敞开了心扉 阴阳师是一个游戏 但不仅仅是一个游戏…… 更多是美好的社交 全面又便捷的聊天系统 也是它独有的魅力…… 阴阳师 是让人难忘的好游戏 其中的欧皇比拼和智商PK 也是其中很好玩的加分项目  说实话 因为个人毕业的原因 弃过很长一段时间的坑  时隔两年 回归以后 看到那些昔日熟悉的名字 变的灰暗无光的时候 心里真的怅然若失 感觉这个游戏已经没什么留恋的了 但渐渐的 又认识了一些新朋友 还收了几个小徒弟 再加上一切老友的回归 也没那么难过了—— 内心也在期待 会不会有一天 那些朋友 会回来看一眼 那些头像旁边的花会不会在粉嫩起来…… 啊！ 残荷听雨声 颐仕 我好想你们啊！ 你们是我最初的网友 我永远不会忘记的……                    —————2019.6.15                      致所有爱阴阳师的朋友", "like": 6826, "comment": 1202, "fav": 830, "play": 688943, "coin": 862, "share": 352, "score": 0.0482, "rank": 112, "date": "2019-06-15", "url": "https://www.bilibili.com/video/BV1P4411P7Ss", "is_hot": 0}, {"id": "BV-0113", "bvid": "BV1wA411U7rP", "title": "【阴阳师】2023年十大必练SP式神", "summary": "本期视频盘点2023年必练的十大SP式神，结合up自己（全图鉴+大名士）的游戏体验推荐，可以当一个娱乐视频看看，如果有大佬不同意可以在评论区分享你的意见，我们可以和谐讨论。如果对你有帮助的话别忘了点一个免费的赞！", "like": 5916, "comment": 833, "fav": 2542, "play": 509332, "coin": 858, "share": 834, "score": 0.047, "rank": 113, "date": "2023-02-15", "url": "https://www.bilibili.com/video/BV1wA411U7rP", "is_hot": 0}, {"id": "BV-0114", "bvid": "BV1Jb411c7mL", "title": "【阴阳师】史上最高燃抽卡体验，谁能坚持到2分44秒不喊出卧槽？", "summary": "60抽一个茨木，一个sp炼狱茨木童子，圆满了！ 祝所有看过本视频的MM和GG都能抽到sp茨木！ bgm就不用说了吧，溜了溜了…", "like": 5838, "comment": 1068, "fav": 1696, "play": 697002, "coin": 1571, "share": 669, "score": 0.0466, "rank": 114, "date": "2018-11-08", "url": "https://www.bilibili.com/video/BV1Jb411c7mL", "is_hot": 0}, {"id": "BV-0115", "bvid": "BV1vS4y1j78N", "title": "【阴阳师】2022年式神培养优先度.SP篇（上）", "summary": "-", "like": 5171, "comment": 733, "fav": 1959, "play": 483428, "coin": 1264, "share": 733, "score": 0.0388, "rank": 115, "date": "2022-01-16", "url": "https://www.bilibili.com/video/BV1vS4y1j78N", "is_hot": 0}, {"id": "BV-0116", "bvid": "BV1n44y1L7Xb", "title": "【阴阳师】全式神培养优先度.SSR篇（上）", "summary": "-", "like": 5815, "comment": 565, "fav": 2077, "play": 489197, "coin": 1344, "share": 1171, "score": 0.0387, "rank": 116, "date": "2022-01-21", "url": "https://www.bilibili.com/video/BV1n44y1L7Xb", "is_hot": 0}, {"id": "BV-0117", "bvid": "BV1wQ4y197W2", "title": "【阴阳师】全网首发，阿修罗14s双狗粮魂土", "summary": "更快更高更强，相信不远的将来就有人能拿出这套御魂，或者是迪迪，或者是号主，或者是樾姐姐，又或者是那个男人。总之理论上是可行的。预计最优收益:全部位置不带攻击加成，47 48手收益(首领御魂固有属性不算3分)即可。", "like": 4406, "comment": 671, "fav": 793, "play": 610086, "coin": 889, "share": 4370, "score": 0.028, "rank": 117, "date": "2021-06-06", "url": "https://www.bilibili.com/video/BV1wQ4y197W2", "is_hot": 0}, {"id": "BV-0118", "bvid": "BV164411p79z", "title": "【阴阳师】看同学手贱点到十连抽 竟然抽出了多少厉害的式神?!", "summary": "-", "like": 4573, "comment": 556, "fav": 479, "play": 702170, "coin": 248, "share": 195, "score": 0.0246, "rank": 118, "date": "2019-05-27", "url": "https://www.bilibili.com/video/BV164411p79z", "is_hot": 0}, {"id": "BV-0119", "bvid": "BV1Ko4y1C7cf", "title": "吃鸡爆笑兄弟：假如阴阳师的式神来吃鸡，暴击效果竟不如AK？", "summary": "表弟和表哥在和平精英吃鸡的故事。表弟与表哥或者其他人会随机变成某个游戏或动漫里面的角色，以和平精英的形式，然后利用该角色的技能从而来吃鸡哦！！", "like": 1992, "comment": 37, "fav": 854, "play": 802864, "coin": 147, "share": 11, "score": 0.0063, "rank": 119, "date": "2021-06-26", "url": "https://www.bilibili.com/video/BV1Ko4y1C7cf", "is_hot": 0}], "eval": {"n": 119, "hot": 24, "thr": 0.2, "acc": 0.6638655462184874, "prec": 0.34615384615384615, "rec": 0.75, "auc": 0.6635964912280702}, "demo_titles": ["《阴阳师》新式神CG丨月夜之约（CV：钉宫理惠）", "【阴阳师X鬼灭之刃】联动CG公开", "【攻略】阴阳师每周攒3000勾玉，萌新必看保姆级教程", "开局氪7000块！从肝开始的阴阳师，想成为大佬的第一天"], "anno": {"themes": {"指向封号与申诉模板拒的共性问题": 1, "指向好东西概率极低": 1, "默认自动下载式神语音动画致内存爆，涉": 1, "指控请水军刷好评": 1, "指向百鬼科技": 1, "新区预约抽卡领取时限不明显": 1, "渠道服(魅族端)停运致老玩家账号资产": 1, "强制弹意见+强制引导召唤致页面无法操": 1, "复制公屏游戏相关内容被禁言且未告知原": 1, "质疑鬼王掉落与积分分布不随机，附具体": 1, "质疑暗改概率": 1, "活动补偿方案与自选重复发放不合理，涉": 1, "葛叶削弱引发十周年新玩家争议": 1, "十周年回归玩家内容断层": 1, "客服转人工慢": 1, "更新后进不去": 1, "更新后已有角色无法登录": 1, "质疑抽卡概率与十周年福利诱导": 1, "十周年活动下篇机制改动与抽卡保底争议": 1, "举报机制无效": 1, "活动奖励档位设计不合理，刷一天与不刷": 1, "质疑今年竞猜赔率与暗箱操作": 1, "指控对付费玩家'杀熟'": 1, "转平台收费98元，涉收费争议": 1, "同价皮肤质量差异": 1, "拾光同行礼包描述与实际不符": 1, "线下活动与联动地域分配不均，涉地域争": 1, "质疑御魂强化概率'100%歪'": 1, "阴阳师无法登录而同厂其他游戏正常，涉": 1, "商店标注支持机型与系统但实际进不去，": 1, "适配说明写支持Mac但实际macOS": 1, "老玩家账号被限制登录，唯一解锁途径为": 1, "新引擎更新后客户端bug多": 1, "账号找回后ID仍在但数据全部清零": 1, "指控吞差评，涉用户评价权": 1, "版本更新致42天觉醒加成与2万多御札": 1, "海外用户实名认证不了": 1, "更新后无法登录": 1, "无理由封号": 1, "暑期福利与学生专属补助活动被指区别对": 1, "质疑抽卡概率，每次需300+抽": 1, "指控新老玩家抽卡差异即'杀熟'": 1, "新区活动肝6-7小时所得式神需15天": 1, "指控充值后出货率变低": 1}, "top_yes": [{"id": "C-0001", "text": "随意封号，去申诉一直都是模版拒，找人工也是难如登天", "reason": "命中规模性/可核实性/权益属性：指向封号与申诉模板拒的共性问题", "verify": "是否存在批量误封、申诉机制是否正常", "who": "网易游戏客服／官方公告"}, {"id": "C-0005", "text": "所有好东西的几率都极低，就是让你要不花钱，要不花很多时间使劲刷。一些礼包设计存在bug，客服和听不懂话一样。后悔的回坑玩家", "reason": "命中规模性/可核实性/权益属性：指向好东西概率极低、礼包bug与客服失职", "verify": "礼包是否存在设计缺陷、概率公示是否合规、客服响应机制", "who": "网易游戏客服／官方概率公示"}, {"id": "C-0017", "text": "作为一个16年就在玩阴阳师的人，可能玩的更多的是情怀吧。只是这游戏真的越做越大了，能理解式神动画越来越精美了，但是能不能给小内存玩家留点活路，每次自己设置了不下载式神语音 动画什么的，下次上游戏内存又爆了，还默认自己给你下载。真的很无语。而且我肝都要爆了，不氪钱就得肝，真没招了。那个云阴阳师更拉胯，时间越来越少，寮30都做不了，还卡的批爆。再这样不玩了。", "reason": "命中可核实性/权益属性：默认自动下载式神语音动画致内存爆，涉用户知情权与选择权", "verify": "默认下载设置是否可被覆盖、是否经用户同意", "who": "网易游戏官方／客户端设置说明"}, {"id": "C-0018", "text": "赚的钱都拿去搞营销请水军刷好评了。骗一个是一个，如此一坨的游戏，建议赶紧关服", "reason": "命中可核实性/权益属性/争议传播潜力：指控请水军刷好评、虚假宣传", "verify": "是否存在有偿刷好评行为（需平台数据或官方核实）", "who": "网易游戏官方／应用商店平台"}, {"id": "C-0019", "text": "希望官方不要做科技的帮凶，市面上那么多百鬼科技绘卷科技，有没有想过对于纯手动玩家来说非常的不公平？不要寒了玩家的心！！！", "reason": "命中规模性/可核实性/权益属性：指向百鬼科技、绘卷科技破坏手动玩家公平", "verify": "外挂/脚本泛滥情况与官方治理措施", "who": "网易游戏官方／客服"}, {"id": "C-0027", "text": "新区集合有预约抽卡，抽中的式神可代入新区。问题1:时间限制不明显，在左下角一排小字不仔细找根本找不到！2. 选择带入的式神界面看不到领取时限。我翻了半天必须点惊叹号才有关于领取时间的说明 3. 一般活动没领取的奖励都能发邮件，这个送式神居然不行？！没选好就算了，只要抽了式神就出现在待选框里的完全可以邮寄发送啊！为什么不能补发只能手动领！！！！就是为了骗人进来杀吧！垃圾游戏！都是数据居然不能补发！就想骗人去新区！", "reason": "命中规模性/可核实性/权益属性：新区预约抽卡领取时限不明显、送式神不能补发，涉嫌规则误导", "verify": "活动领取时限提示是否充分、奖励不补发规则是否合理", "who": "网易游戏官方／客服"}, {"id": "C-0028", "text": "从开服之后一直玩了2-3年玩到日月同辉该有的都有了后来弃坑了，后面想继续玩发现玩的是魅族游戏端以后消失了，体验下来还是非常不错的可惜是号没了", "reason": "命中规模性/可核实性/权益属性：渠道服(魅族端)停运致老玩家账号资产丢失", "verify": "渠道服停运是否提供账号转移/资产补偿", "who": "网易游戏官方／魅族渠道"}, {"id": "C-0037", "text": "真是有病上线非要弹出一个留下什么宝贵意见，然后又让我强制性引导去召唤，结果整个页面我什么都点不了，那我还咋玩，我已经重新登录四五次了", "reason": "命中规模性/可核实性/权益属性：强制弹意见+强制引导召唤致页面无法操作，涉诱导消费", "verify": "是否存在强制引导召唤流程及其是否可关闭", "who": "网易游戏官方／客服"}, {"id": "C-0039", "text": "在公屏复制了别人的话，完全是和游戏有关的，隔了一会告诉我我被举报封禁了，也不告诉我为什么。你们游戏不是鼓励玩家当应声虫吗，怎么复制别人的言论会被禁言呢。也不告诉我为什么，直接一份邮件过来通知我被禁言了。你游也真是招笑。你最好是把所有复制过那句话的人全都封了哦～～～", "reason": "命中规模性/可核实性/权益属性：复制公屏游戏相关内容被禁言且未告知原因", "verify": "禁言判定标准与告知机制是否透明、是否存在批量误禁", "who": "网易游戏客服／官方公告"}, {"id": "C-0047", "text": "刷了两天,每天都只有1个六星鬼王加3个五星鬼王，少的每日积分只有120万 多的每日积分可以上300万，还掉落随机，这叫随机？", "reason": "命中规模性/可核实性：质疑鬼王掉落与积分分布不随机，附具体数据", "verify": "鬼王刷新与掉落机制是否如实公示", "who": "网易游戏官方／客服"}, {"id": "C-0055", "text": "前几周胜率还可以能接受，后面越来越离谱，各种概率问题频发，我不管你有没有暗改概率，我就情绪化了，充的钱当打水漂好了，难听的话也不多讲。卸载，辣鸡游戏浪费我时间", "reason": "命中规模性/可核实性/权益属性：质疑暗改概率、胜率异常", "verify": "是否存在概率变动、是否履行概率公示义务", "who": "网易游戏官方／概率公示"}, {"id": "C-0064", "text": "之前问卷反馈了京区 16 号之后才建号活动太短错过了觉得活动时间设置不合理的问题，这次不管是补偿妹妹区附带补偿京区还是反馈的鼠鼠比较多。实际的问题是我们错过活动的已经用自选选了，同样的式神再来一遍是仓库没人看管了还是神龛兑换不起黑白蛋了，你怕未收录集的太快，好歹检测一下背包的这几位哪些是通过自选选出来的，返成当时的自选箱子也好", "reason": "命中规模性/可核实性/时新显著性：活动补偿方案与自选重复发放不合理，涉具体活动规则", "verify": "补偿方案是否检测重复自选、活动时限设置是否合理", "who": "网易游戏官方／客服"}]}};
+
+const $ = id => document.getElementById(id);
+const fmt = n => Number(n).toLocaleString('zh-CN');
+const pct = x => (x*100).toFixed(1) + '%';
+
+// 头部徽章
+$('b-n').textContent = DATA.meta.n;
+$('b-hot').textContent = DATA.meta.hot;
+$('b-date').textContent = DATA.meta.collected.slice(0,10);
+$('m-date').textContent = DATA.meta.collected;
+$('f-date').textContent = '数据采集 ' + DATA.meta.collected;
+$('base-txt').textContent = pct(DATA.meta.base) + '（' + DATA.meta.n + ' 条中 ' + DATA.meta.hot + ' 条）';
+$('cmp-base').textContent = pct(DATA.meta.base);
+$('cmp-mark').style.left = (DATA.meta.base*100) + '%';
+
+// 示例选题按钮
+DATA.demo_titles.forEach((t,i) => {
+  const b = document.createElement('button');
+  b.className = 'chip'; b.textContent = '示例 ' + (i+1) + '：' + t.slice(0,20) + (t.length>20?'…':'');
+  b.onclick = () => { $('title').value = t; $('summary').value = ''; runPredict(); };
+  $('demos').appendChild(b);
+});
+
+// 特征命中（与 Python feature_hits 完全一致）
+function featureHits(title, summary=''){
+  const text = title + ' ' + summary;
+  const out = {};
+  for (const [name, words] of Object.entries(DATA.features)){
+    out[name] = words.some(w => text.includes(w)) ? 1 : 0;
+  }
+  return out;
+}
+
+// 伯努利朴素贝叶斯（与 Python Trainer.prob 完全一致）
+function prob(title, summary=''){
+  const xs = featureHits(title, summary);
+  let log1 = Math.log(DATA.meta.base);
+  let log0 = Math.log(1 - DATA.meta.base);
+  for (const [name, x] of Object.entries(xs)){
+    const p1 = DATA.p_x_given_hot[name], p0 = DATA.p_x_given_cold[name];
+    log1 += Math.log(x ? p1 : 1 - p1);
+    log0 += Math.log(x ? p0 : 1 - p0);
+  }
+  const m = Math.max(log1, log0);
+  const e1 = Math.exp(log1 - m), e0 = Math.exp(log0 - m);
+  return { p: e1/(e1+e0), xs };
+}
+
+function colorFor(p){ return p>=0.45 ? '#b23a2e' : (p>=0.20 ? '#a9842e' : '#2e7a68'); }
+function levelFor(p){ return p>=0.45 ? ['高','high'] : (p>=0.20 ? ['中','mid'] : ['低','low']); }
+
+function runPredict(){
+  const title = $('title').value.trim();
+  if (!title){ $('title').focus(); return; }
+  const summary = $('summary').value.trim();
+  const {p, xs} = prob(title, summary);
+  const on = Object.keys(xs).filter(k => xs[k]);
+  const [lv, lvCls] = levelFor(p);
+  const col = colorFor(p);
+
+  $('result').style.display = 'block';
+  $('pct-v').textContent = (p*100).toFixed(1) + '%';
+  $('pct-v').style.color = col;
+  $('arc').setAttribute('stroke', col);
+  $('arc').setAttribute('stroke-dashoffset', (439.8*(1-p)).toFixed(1));
+  $('level').textContent = '可能性：' + lv;
+  $('level').className = 'level ' + lvCls;
+  $('cmp-fill').style.width = (p*100) + '%';
+  $('cmp-fill').style.background = col;
+  $('cmp-mark').style.left = (DATA.meta.base*100) + '%';
+
+  const ev = $('evidence'); ev.innerHTML = '';
+  if (on.length){
+    on.forEach(name => {
+      const s = DATA.feat_stat[name];
+      const d = document.createElement('div'); d.className = 'ev';
+      d.innerHTML = `<span class="name">${name}<span class="tag">命中</span></span>
+        <span class="stat">真实 ${s.n} 条 / 爆款 ${s.hot} 条 = <b>${pct(s.rate)}</b></span>`;
+      ev.appendChild(d);
+    });
+    $('formula').innerHTML = '合成方式：全样本基线 <code>' + pct(DATA.meta.base) + '</code> + 以上 ' + on.length +
+      ' 类特征的真实出现率（拉普拉斯平滑），按伯努利朴素贝叶斯相乘归一化 → <b>' + pct(p) +
+      '</b>。<br>数据来源：' + DATA.meta.n + ' 条真实 B 站视频的点赞 / 评论 / 收藏，非大模型生成。';
+  } else {
+    ev.innerHTML = '<div class="none-ev">未命中任何已归纳特征，概率回落到全样本真实基线 ' + pct(DATA.meta.base) + '</div>';
+    $('formula').innerHTML = '该选题不含 8 类已归纳特征，按真实全样本基线 <code>' + pct(DATA.meta.base) + '</code> 给出。';
+  }
+
+  // 回溯命中的真实爆款样本
+  const tb = $('trace-box');
+  if (on.length){
+    const hits = DATA.videos.filter(v => v.is_hot===1 && on.some(k => DATA.features[k].some(w => (v.title+' '+v.summary).includes(w))));
+    if (hits.length){
+      tb.style.display = 'block';
+      const ul = $('trace-list'); ul.innerHTML = '';
+      hits.slice(0,8).forEach(v => {
+        const li = document.createElement('li');
+        li.innerHTML = `[热度#${v.rank} · 赞${fmt(v.like)}] <a href="${v.url}" target="_blank" rel="noopener">${v.title}</a>`;
+        ul.appendChild(li);
+      });
+      if (hits.length>8){ const li=document.createElement('li'); li.textContent='…… 另有 '+(hits.length-8)+' 条同类真实爆款'; ul.appendChild(li); }
+    } else tb.style.display='none';
+  } else tb.style.display='none';
+}
+$('go').onclick = runPredict;
+$('title').addEventListener('keydown', e => { if((e.ctrlKey||e.metaKey)&&e.key==='Enter') runPredict(); });
+
+// 真实指标分类（与 Python report_metrics 完全一致）
+function runMetrics(){
+  const like = Number($('m-like').value), comment = Number($('m-comment').value), fav = Number($('m-fav').value);
+  if ([like,comment,fav].some(x => !Number.isFinite(x)||x<0)) return;
+  const b = DATA.bounds, met = DATA.metrics;
+  const norm = (m,val) => (val - b[m][0]) / ((b[m][1]-b[m][0]) || 1);
+  const s = norm('点赞量',like) + norm('收藏量',fav) + norm('评论数',comment);
+  const below = DATA.real_scores.filter(x => x <= s).length;
+  const p = below / DATA.real_scores.length;
+  const isHot = s >= DATA.meta.hot_cut;
+  $('m-out').style.display = 'block';
+  $('mo-score').textContent = s.toFixed(4);
+  $('mo-pct').textContent = pct(p) + '（' + below + '/' + DATA.real_scores.length + ' 条真实视频不如它）';
+  $('mo-cut').textContent = DATA.meta.hot_cut.toFixed(4);
+  $('mo-verdict').innerHTML = `<span class="verdict ${isHot?'yes':'no'}">${isHot?'爆款':'非爆款'}</span>`;
+}
+$('m-go').onclick = runMetrics;
+
+// 留一法评估盒
+const ev = DATA.eval;
+$('eval-grid').innerHTML = [
+  ['准确率', pct(ev.acc)], ['精确率', pct(ev.prec)], ['召回率', pct(ev.rec)], ['AUC', ev.auc.toFixed(3)]
+].map(([k,v]) => `<div class="eval-box"><div class="v">${v}</div><div class="k">${k}</div></div>`).join('');
+
+// 真实爆款速览
+$('top-hot').innerHTML = DATA.videos.slice(0,6).map(v =>
+  `<div class="row" style="display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px dashed var(--line);font-size:12.5px">
+     <div style="flex:1"><span style="color:var(--vermilion);font-weight:700;margin-right:6px">#${v.rank}</span>
+       <a href="${v.url}" target="_blank" rel="noopener" style="color:var(--ink);text-decoration:none;font-weight:600">${v.title}</a></div>
+     <span style="color:var(--ink2);white-space:nowrap;font-variant-numeric:tabular-nums">赞${fmt(v.like)}</span>
+   </div>`).join('');
+
+// 看板统计块
+$('tiles').innerHTML = [
+  ['a', DATA.meta.n, '真实视频条数', 'B 站公开数据'],
+  ['b', DATA.meta.hot, '真实爆款条数', '热度分序前 20%'],
+  ['c', pct(DATA.meta.base), '全样本爆款基线', '客观统计结果'],
+  ['d', pct(ev.acc), '留一法准确率', 'AUC ' + ev.auc.toFixed(3)],
+].map(([c,k,v,s]) => `<div class="tile ${c}"><div class="k">${v}</div><div class="v">${k}</div><div class="s">${s}</div></div>`).join('');
+
+// 特征爆款率条形图
+const fs = Object.entries(DATA.feat_stat).sort((a,b) => b[1].rate - a[1].rate);
+$('bar-base').textContent = pct(DATA.meta.base);
+$('bars').innerHTML = fs.map(([name,s]) => {
+  const cls = s.rate>=0.45?'hi':(s.rate>=0.20?'mid':'lo');
+  const w = Math.max(2, s.rate*100);
+  return `<div class="bar-row" title="真实 ${s.n} 条 / 爆款 ${s.hot} 条">
+    <span class="lbl">${name}</span>
+    <div class="bar-track"><div class="bar-fill ${cls}" style="width:${w}%">${s.n}条</div>
+      <div class="base-ref" style="left:${DATA.meta.base*100}%"></div></div>
+    <span class="val">${pct(s.rate)}</span></div>`;
+}).join('');
+
+// A 线标注概览
+$('anno-tiles').innerHTML = [
+  [DATA.meta.comment_total, '标注评论总数'], [DATA.meta.comment_yes, '判「有」跟进价值'], [DATA.meta.comment_no, '判「无」']
+].map(([v,k]) => `<div class="eval-box"><div class="v" style="color:var(--vermilion)">${v}</div><div class="k">${k}</div></div>`).join('');
+$('anno-list').innerHTML = DATA.anno.top_yes.slice(0,6).map(a =>
+  `<div class="anno-item"><div class="q">${a.id} · ${a.text}</div>
+     <div class="m"><b>理由：</b>${a.reason}<br><b>待核实：</b>${a.verify}　<b>向谁：</b>${a.who}</div></div>`).join('');
+
+// 视频明细表
+let sortK='rank', sortDir=1;
+function renderTbl(){
+  let rows = DATA.videos.slice();
+  const q = $('q').value.trim().toLowerCase();
+  const f = $('filt').value;
+  if (f==='hot') rows = rows.filter(v=>v.is_hot===1);
+  if (f==='cold') rows = rows.filter(v=>v.is_hot===0);
+  if (q) rows = rows.filter(v => (v.title+' '+v.summary+' '+v.id).toLowerCase().includes(q));
+  rows.sort((a,b)=>{
+    let x=a[sortK], y=b[sortK];
+    if (typeof x==='string') return x.localeCompare(y,'zh-CN')*sortDir;
+    return (x-y)*sortDir;
+  });
+  $('cnt').textContent = '显示 ' + rows.length + ' / ' + DATA.meta.n + ' 条';
+  $('tbody').innerHTML = rows.map(v => `<tr class="${v.is_hot?'hot-row':''}">
+    <td class="num">${v.rank}</td>
+    <td><span class="t-title">${v.title}</span><a href="${v.url}" target="_blank" rel="noopener">${v.id} · ${v.bvid} ↗</a></td>
+    <td class="num">${fmt(v.like)}</td>
+    <td class="num">${fmt(v.comment)}</td>
+    <td class="num">${fmt(v.fav)}</td>
+    <td class="num"><b>${v.score.toFixed(4)}</b></td>
+    <td>${v.date}</td>
+    <td><span class="pill ${v.is_hot?'y':'n'}">${v.is_hot?'爆款':'非爆款'}</span></td>
+  </tr>`).join('');
+}
+document.querySelectorAll('#tbl th').forEach(th => th.onclick = () => {
+  const k = th.dataset.k;
+  if (sortK===k) sortDir*=-1; else { sortK=k; sortDir=(k==='rank'||k==='score'||k==='like'||k==='comment'||k==='fav')?-1:1; }
+  renderTbl();
+});
+$('q').addEventListener('input', renderTbl);
+$('filt').addEventListener('change', renderTbl);
+
+// Tab 切换
+document.querySelectorAll('.tab').forEach(btn => btn.onclick = () => {
+  document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  btn.classList.add('active');
+  $('v-'+btn.dataset.v).classList.add('active');
+});
+
+// 初始渲染
+$('title').value = DATA.demo_titles[0];
+runPredict();
+runMetrics();
+renderTbl();
+</script>
+</body>
+</html>

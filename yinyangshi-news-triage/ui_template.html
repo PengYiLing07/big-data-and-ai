@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>《阴阳师》视频爆款概率分类器 · 基于真实数据</title>
+<style>
+:root{
+  --paper:#f6f3ec; --card:#ffffff; --ink:#232936; --ink2:#5b6472; --ink3:#8b93a0;
+  --line:#e6e0d4; --line2:#d8d0c0;
+  --indigo:#2c4a7c; --indigo-soft:#eaf0f8;
+  --vermilion:#b23a2e; --vermilion-soft:#fbeeec;
+  --gold:#a9842e; --gold-soft:#f8f1df;
+  --jade:#2e7a68; --jade-soft:#e8f4f0;
+  --shadow:0 2px 14px rgba(44,40,28,.06),0 1px 3px rgba(44,40,28,.04);
+  --r:14px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family:"PingFang SC","Microsoft YaHei","Hiragino Sans GB",system-ui,sans-serif;
+  background:var(--paper); color:var(--ink); line-height:1.6;
+  background-image:radial-gradient(rgba(169,132,46,.045) 1px,transparent 1px);
+  background-size:22px 22px;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:1180px;margin:0 auto;padding:0 22px 72px}
+
+/* Header */
+header{
+  position:relative; padding:44px 0 30px; border-bottom:1px solid var(--line);
+  margin-bottom:28px;
+}
+header::after{content:"";position:absolute;left:0;bottom:-1px;width:120px;height:2px;background:var(--vermilion)}
+.brand{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+.seal{
+  width:44px;height:44px;border-radius:10px;background:var(--vermilion);color:#fff;
+  display:grid;place-items:center;font-family:"Songti SC","STSong",serif;
+  font-size:22px;font-weight:700;letter-spacing:0;box-shadow:0 3px 10px rgba(178,58,46,.28);
+  flex:none;
+}
+.eyebrow{font-size:12px;letter-spacing:.16em;color:var(--gold);font-weight:600}
+h1{
+  font-family:"Songti SC","STSong","Noto Serif SC",serif;
+  font-size:30px;font-weight:700;letter-spacing:.03em;line-height:1.3;
+}
+.sub{color:var(--ink2);font-size:14px;margin-top:8px;max-width:760px}
+.badges{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.badge{
+  font-size:12px;padding:5px 12px;border-radius:999px;border:1px solid var(--line2);
+  background:var(--card);color:var(--ink2);display:inline-flex;align-items:center;gap:6px;
+}
+.badge b{color:var(--ink);font-weight:700}
+.badge.hot{background:var(--vermilion-soft);border-color:#f0d6d2;color:var(--vermilion)}
+.badge.hot b{color:var(--vermilion)}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--jade);display:inline-block}
+
+/* Tabs */
+.tabs{display:flex;gap:6px;border-bottom:1px solid var(--line);margin-bottom:24px;overflow-x:auto}
+.tab{
+  padding:10px 18px;font-size:14px;font-weight:600;color:var(--ink2);cursor:pointer;
+  border:none;background:none;border-bottom:2px solid transparent;white-space:nowrap;
+  transition:color .15s,border-color .15s;
+}
+.tab:hover{color:var(--ink)}
+.tab.active{color:var(--indigo);border-bottom-color:var(--indigo)}
+.view{display:none}
+.view.active{display:block;animation:fade .25s ease}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* Grid & cards */
+.grid{display:grid;gap:20px}
+.g-main{grid-template-columns:1.15fr .85fr;align-items:start}
+.card{
+  background:var(--card);border:1px solid var(--line);border-radius:var(--r);
+  box-shadow:var(--shadow);padding:24px;
+}
+.card h2{
+  font-family:"Songti SC","STSong",serif;font-size:19px;font-weight:700;
+  display:flex;align-items:center;gap:9px;margin-bottom:4px;
+}
+.card h2 .num{
+  font-family:system-ui,sans-serif;font-size:11px;font-weight:700;color:var(--gold);
+  background:var(--gold-soft);border:1px solid #efe3c4;border-radius:6px;padding:2px 7px;
+}
+.card .desc{font-size:12.5px;color:var(--ink3);margin-bottom:18px}
+.sec-title{font-size:13px;font-weight:700;color:var(--ink2);margin:20px 0 10px;
+  display:flex;align-items:center;gap:8px}
+.sec-title::before{content:"";width:3px;height:14px;background:var(--vermilion);border-radius:2px}
+
+/* Input */
+label.field{display:block;font-size:12.5px;font-weight:600;color:var(--ink2);margin-bottom:7px}
+textarea,input[type=text],input[type=number]{
+  width:100%;font:inherit;font-size:14px;color:var(--ink);
+  background:#fcfbf8;border:1px solid var(--line2);border-radius:10px;
+  padding:11px 13px;outline:none;transition:border-color .15s,box-shadow .15s;
+}
+textarea:focus,input:focus{border-color:var(--indigo);box-shadow:0 0 0 3px rgba(44,74,124,.1)}
+textarea{resize:vertical;min-height:66px}
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+.chip{
+  font-size:12px;padding:5px 11px;border-radius:8px;border:1px dashed var(--line2);
+  background:#fcfbf8;color:var(--ink2);cursor:pointer;transition:all .15s;
+}
+.chip:hover{border-color:var(--indigo);color:var(--indigo);background:var(--indigo-soft)}
+.btn{
+  margin-top:14px;width:100%;padding:12px;font:inherit;font-size:15px;font-weight:700;
+  color:#fff;background:var(--indigo);border:none;border-radius:10px;cursor:pointer;
+  box-shadow:0 3px 10px rgba(44,74,124,.22);transition:transform .1s,background .15s;
+}
+.btn:hover{background:#223c68}
+.btn:active{transform:translateY(1px)}
+.btn.ghost{background:transparent;color:var(--indigo);border:1px solid var(--line2);box-shadow:none}
+.btn.ghost:hover{background:var(--indigo-soft)}
+
+/* Result gauge */
+.result{
+  border:1px solid var(--line);border-radius:12px;background:#fcfbf8;padding:22px;
+  margin-top:18px;text-align:center;
+}
+.gauge-wrap{display:flex;align-items:center;justify-content:center;gap:24px;flex-wrap:wrap}
+.gauge{position:relative;width:164px;height:164px;flex:none}
+.gauge svg{transform:rotate(-90deg)}
+.gauge .pct{
+  position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+}
+.gauge .pct .v{font-size:38px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.gauge .pct .u{font-size:11px;color:var(--ink3);margin-top:6px;letter-spacing:.08em}
+.gauge-meta{text-align:left;min-width:160px}
+.level{display:inline-block;font-size:12px;font-weight:700;padding:4px 12px;border-radius:999px;margin-bottom:10px}
+.level.high{background:var(--vermilion-soft);color:var(--vermilion)}
+.level.mid{background:var(--gold-soft);color:var(--gold)}
+.level.low{background:var(--jade-soft);color:var(--jade)}
+.base-line{font-size:12.5px;color:var(--ink2);margin-bottom:6px}
+.base-line b{color:var(--ink)}
+.cmp{height:8px;background:#ece7dc;border-radius:999px;overflow:hidden;margin:6px 0 4px;position:relative}
+.cmp .fill{height:100%;border-radius:999px;transition:width .5s ease}
+.cmp .mark{position:absolute;top:-3px;width:2px;height:14px;background:var(--ink3)}
+.cmp-note{font-size:11px;color:var(--ink3)}
+
+/* Evidence list */
+.evidence{margin-top:6px;display:flex;flex-direction:column;gap:9px}
+.ev{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  border:1px solid var(--line);border-radius:10px;padding:10px 13px;background:#fff;
+}
+.ev .name{font-size:13.5px;font-weight:600;display:flex;align-items:center;gap:8px}
+.ev .name .tag{font-size:10px;color:var(--vermilion);background:var(--vermilion-soft);
+  padding:1px 6px;border-radius:5px;font-weight:700}
+.ev .stat{font-size:12px;color:var(--ink2);white-space:nowrap;font-variant-numeric:tabular-nums}
+.ev .stat b{color:var(--vermilion);font-size:13.5px}
+.none-ev{font-size:12.5px;color:var(--ink3);background:#fcfbf8;border:1px dashed var(--line2);
+  border-radius:10px;padding:12px;text-align:center}
+.formula{font-size:11.5px;color:var(--ink3);margin-top:12px;line-height:1.7}
+.formula code{background:#f0ece3;padding:1px 5px;border-radius:4px;font-size:11px;color:var(--ink2)}
+.trace{margin-top:12px}
+.trace summary{cursor:pointer;font-size:12.5px;color:var(--indigo);font-weight:600;user-select:none}
+.trace ul{margin:8px 0 0;padding-left:18px;font-size:12px;color:var(--ink2)}
+.trace li{margin-bottom:5px}
+.trace a{color:var(--indigo);text-decoration:none}
+.trace a:hover{text-decoration:underline}
+
+/* Metric mode */
+.tri{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:4px}
+.tri label{font-size:12px;color:var(--ink2);font-weight:600;display:block;margin-bottom:5px}
+.metric-out{margin-top:16px;border:1px solid var(--line);border-radius:12px;background:#fcfbf8;padding:18px}
+.metric-out .row{display:flex;justify-content:space-between;align-items:center;padding:7px 0;
+  border-bottom:1px dashed var(--line);font-size:13px}
+.metric-out .row:last-child{border:none}
+.metric-out .row span{color:var(--ink2)}
+.metric-out .row b{font-variant-numeric:tabular-nums}
+.verdict{display:inline-block;font-size:13px;font-weight:700;padding:4px 12px;border-radius:8px}
+.verdict.yes{background:var(--vermilion-soft);color:var(--vermilion)}
+.verdict.no{background:var(--jade-soft);color:var(--jade)}
+
+/* Stat tiles */
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;box-shadow:var(--shadow)}
+.tile .k{font-size:11.5px;color:var(--ink3);letter-spacing:.03em}
+.tile .v{font-size:25px;font-weight:800;margin-top:3px;font-variant-numeric:tabular-nums}
+.tile .s{font-size:11px;color:var(--ink3);margin-top:2px}
+.tile.a .v{color:var(--indigo)} .tile.b .v{color:var(--vermilion)}
+.tile.c .v{color:var(--gold)} .tile.d .v{color:var(--jade)}
+
+/* Bar chart */
+.bars{display:flex;flex-direction:column;gap:11px}
+.bar-row{display:grid;grid-template-columns:150px 1fr 54px;align-items:center;gap:12px;font-size:12.5px}
+.bar-row .lbl{color:var(--ink2);text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar-track{height:20px;background:#f0ece3;border-radius:6px;position:relative;overflow:hidden}
+.bar-fill{height:100%;border-radius:6px;background:linear-gradient(90deg,#3a5f96,#2c4a7c);
+  transition:width .6s ease;display:flex;align-items:center;justify-content:flex-end;padding-right:7px;
+  color:#fff;font-size:10.5px;font-weight:700}
+.bar-fill.hi{background:linear-gradient(90deg,#c95649,#b23a2e)}
+.bar-fill.mid{background:linear-gradient(90deg,#c9a44f,#a9842e)}
+.bar-fill.lo{background:linear-gradient(90deg,#5aa390,#2e7a68)}
+.bar-row .val{font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+.base-ref{position:absolute;top:0;bottom:0;width:2px;background:var(--vermilion);opacity:.7}
+
+/* Table */
+.tbl-tools{display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
+.tbl-tools input{max-width:260px}
+.tbl-tools .hint{font-size:12px;color:var(--ink3);margin-left:auto}
+.tbl-wrap{overflow:auto;max-height:460px;border:1px solid var(--line);border-radius:10px}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th{position:sticky;top:0;background:#f3efe6;color:var(--ink2);font-weight:700;text-align:left;
+  padding:10px 12px;border-bottom:1px solid var(--line2);white-space:nowrap;cursor:pointer;user-select:none}
+th:hover{color:var(--indigo)}
+td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:none}
+tr.hot-row{background:#fdf7f5}
+tr:hover td{background:#faf8f3}
+td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td .t-title{color:var(--ink);font-weight:600;display:block;max-width:420px}
+td a{color:var(--indigo);text-decoration:none;font-size:11px}
+td a:hover{text-decoration:underline}
+.pill{font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:5px;white-space:nowrap}
+.pill.y{background:var(--vermilion-soft);color:var(--vermilion)}
+.pill.n{background:#f0ece3;color:var(--ink3)}
+
+/* Eval boxes */
+.eval-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:8px}
+.eval-box{background:#fcfbf8;border:1px solid var(--line);border-radius:10px;padding:14px;text-align:center}
+.eval-box .v{font-size:22px;font-weight:800;color:var(--indigo);font-variant-numeric:tabular-nums}
+.eval-box .k{font-size:11.5px;color:var(--ink2);margin-top:2px}
+
+/* A line */
+.anno-list{display:flex;flex-direction:column;gap:10px;margin-top:10px}
+.anno-item{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:#fcfbf8}
+.anno-item .q{font-size:13px;font-weight:600;color:var(--ink)}
+.anno-item .m{font-size:11.5px;color:var(--ink3);margin-top:6px}
+.anno-item .m b{color:var(--ink2)}
+
+/* Notes */
+.notes{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.note-card h3{font-size:14.5px;font-weight:700;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.note-card h3::before{content:"";width:3px;height:15px;background:var(--indigo);border-radius:2px}
+.note-card ul{padding-left:18px;font-size:13px;color:var(--ink2)}
+.note-card li{margin-bottom:7px}
+.note-card li b{color:var(--ink)}
+.warn{background:var(--gold-soft);border:1px solid #efe3c4;border-radius:10px;padding:14px 16px;
+  font-size:12.5px;color:#6b5517;margin-top:18px;line-height:1.7}
+footer{margin-top:40px;padding-top:20px;border-top:1px solid var(--line);
+  font-size:12px;color:var(--ink3);display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+
+@media(max-width:900px){
+  .g-main,.notes{grid-template-columns:1fr}
+  .tiles,.eval-grid{grid-template-columns:repeat(2,1fr)}
+  .bar-row{grid-template-columns:110px 1fr 48px}
+}
+@media(max-width:560px){
+  h1{font-size:24px}
+  .tri{grid-template-columns:1fr}
+  .tiles,.eval-grid{grid-template-columns:repeat(2,1fr)}
+  .card{padding:18px}
+  .gauge-wrap{gap:14px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="brand">
+    <div class="seal">陰</div>
+    <div>
+      <div class="eyebrow">ONMYOJI · 基于真实数据的选题分析</div>
+      <h1>《阴阳师》视频爆款概率分类器</h1>
+    </div>
+  </div>
+  <p class="sub">输入一个视频选题，输出它成为爆款的概率 <b>XX%</b>。概率完全来自 <b>119 条真实 B 站视频</b>的点赞 / 评论 / 收藏统计，每一条都能拆解、追溯到具体真实样本 —— <b>不含大模型主观判断</b>。面向「网易游戏新媒体剪辑实习生」岗的选题策划场景。</p>
+  <div class="badges">
+    <span class="badge hot"><b id="b-n">119</b> 条真实视频</span>
+    <span class="badge"><b id="b-hot">24</b> 条真实爆款（热度前 20%）</span>
+    <span class="badge"><span class="dot"></span> 数据来源：B 站公开数据 · 采集于 <b id="b-date">—</b></span>
+    <span class="badge">纯统计 · 零第三方依赖 · 可复现</span>
+  </div>
+</header>
+
+<div class="tabs">
+  <button class="tab active" data-v="predict">选题爆款概率</button>
+  <button class="tab" data-v="metrics">真实指标分类</button>
+  <button class="tab" data-v="board">数据看板</button>
+  <button class="tab" data-v="method">方法与合规</button>
+</div>
+
+<!-- ============ 视图 1：选题爆款概率 ============ -->
+<div class="view active" id="v-predict">
+  <div class="grid g-main">
+    <div class="card">
+      <h2><span class="num">01</span>输入选题</h2>
+      <p class="desc">发布前就能看到的标题 + 脚本简介，分类器据此命中真实特征并计算概率。</p>
+      <label class="field" for="title">选题标题</label>
+      <textarea id="title" placeholder="例如：《阴阳师》新式神CG丨月夜之约（CV：钉宫理惠）"></textarea>
+      <label class="field" for="summary" style="margin-top:12px">脚本 / 简介（可选，输入后一起识别特征）</label>
+      <input type="text" id="summary" placeholder="可留空">
+      <div class="chips" id="demos"></div>
+      <button class="btn" id="go">计算爆款概率</button>
+
+      <div class="result" id="result" style="display:none">
+        <div class="gauge-wrap">
+          <div class="gauge">
+            <svg width="164" height="164" viewBox="0 0 164 164">
+              <circle cx="82" cy="82" r="70" fill="none" stroke="#ece7dc" stroke-width="14"/>
+              <circle id="arc" cx="82" cy="82" r="70" fill="none" stroke="#b23a2e" stroke-width="14"
+                      stroke-linecap="round" stroke-dasharray="439.8" stroke-dashoffset="439.8"
+                      style="transition:stroke-dashoffset .7s ease,stroke .3s"/>
+            </svg>
+            <div class="pct"><div class="v" id="pct-v">—</div><div class="u">成为爆款的概率</div></div>
+          </div>
+          <div class="gauge-meta">
+            <span class="level" id="level">—</span>
+            <div class="base-line">全样本真实基线 <b id="base-txt">—</b></div>
+            <div class="cmp"><div class="fill" id="cmp-fill"></div><div class="mark" id="cmp-mark"></div></div>
+            <div class="cmp-note">■ 本题概率　│ 基线 <span id="cmp-base">—</span></div>
+          </div>
+        </div>
+        <div class="sec-title" style="text-align:left">真实数据依据（命中特征 → 该类爆款率）</div>
+        <div class="evidence" id="evidence"></div>
+        <div class="formula" id="formula"></div>
+        <details class="trace" id="trace-box" style="display:none">
+          <summary>展开回溯：命中特征对应的真实爆款视频（可点开原视频核对）</summary>
+          <ul id="trace-list"></ul>
+        </details>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><span class="num">02</span>它怎么算的</h2>
+      <p class="desc">一句话：把「真实历史里同类选题的爆款率」合成当前概率。</p>
+      <div class="sec-title">① 什么叫「爆款」</div>
+      <p style="font-size:13px;color:var(--ink2)">119 条真实视频，把<b>点赞量、评论数、收藏量</b>各自归一化后求和得「热度分序」，取<b>前 20%（24 条）</b>为真实爆款。这是客观统计结果，不是谁拍脑袋定的。</p>
+      <div class="sec-title">② 8 类选题特征</div>
+      <p style="font-size:13px;color:var(--ink2)">从 119 条真实标题归纳出发布前即可观测的特征（官方CG、联动、抽卡、攻略、氪金挑战……），逐类统计「命中条数 / 其中爆款条数 / 爆款率」。</p>
+      <div class="sec-title">③ 合成概率</div>
+      <p style="font-size:13px;color:var(--ink2)">用<b>伯努利朴素贝叶斯</b>把「全样本基线 + 命中特征的真实频率」合成 P(爆款)，未命中特征则回落到基线。每个概率都能拆开指到具体特征与真实样本。</p>
+      <div class="sec-title">④ 真实表现（留一法）</div>
+      <div class="eval-grid" id="eval-grid"></div>
+      <p style="font-size:11.5px;color:var(--ink3);margin-top:10px">留一法：每条用其余 118 条真实数据训练、再预测自己，如实报告，不夸大。</p>
+      <div class="warn">老师口径：<b>「给一个选题，说它成为爆款的概率是 XX%，这是基于已有真实数据的，不是模型瞎说。」</b>本工具输出的每个百分数都来自真实互动数据统计，可逐条追溯；不调用大模型给选题打分。</div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 视图 2：真实指标分类 ============ -->
+<div class="view" id="v-metrics">
+  <div class="grid g-main">
+    <div class="card">
+      <h2><span class="num">03</span>真实指标分类</h2>
+      <p class="desc">对应老师演示的「把点赞之类的数据做分类」：给一条真实视频的三个互动指标，按 119 条真实分布算经验分位并判定是否爆款。</p>
+      <div class="tri">
+        <div><label class="field" for="m-like">点赞量</label><input type="number" id="m-like" value="256922" min="0"></div>
+        <div><label class="field" for="m-comment">评论数</label><input type="number" id="m-comment" value="22300" min="0"></div>
+        <div><label class="field" for="m-fav">收藏量</label><input type="number" id="m-fav" value="176475" min="0"></div>
+      </div>
+      <button class="btn" id="m-go">按真实数据分类</button>
+      <div class="metric-out" id="m-out" style="display:none">
+        <div class="row"><span>热度分序（三项归一化求和）</span><b id="mo-score">—</b></div>
+        <div class="row"><span>在 119 条真实数据中的经验分位</span><b id="mo-pct">—</b></div>
+        <div class="row"><span>真实爆款阈值（热度分序 ≥）</span><b id="mo-cut">—</b></div>
+        <div class="row"><span>按真实数据分类</span><span id="mo-verdict">—</span></div>
+        <div class="formula" style="margin-top:12px">经验分位 = 真实 119 条中热度分序不高于该值的比例；阈值 = 真实热度分序前 20% 的临界值。纯统计、非大模型。</div>
+      </div>
+    </div>
+    <div class="card">
+      <h2><span class="num">04</span>真实爆款样本速览</h2>
+      <p class="desc">热度分序最高的 6 条真实视频 —— 爆款线就是由这些真实数据划出来的。</p>
+      <div id="top-hot"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 视图 3：数据看板 ============ -->
+<div class="view" id="v-board">
+  <div class="tiles" id="tiles"></div>
+  <div class="grid g-main" style="margin-bottom:20px">
+    <div class="card">
+      <h2><span class="num">05</span>8 类选题的真实爆款率</h2>
+      <p class="desc">每类命中多少条真实视频、其中多少条爆款。红色虚线为全样本基线 <span id="bar-base"></span>。</p>
+      <div class="bars" id="bars"></div>
+    </div>
+    <div class="card">
+      <h2><span class="num">06</span>A 线：评论新闻跟进价值标注</h2>
+      <p class="desc">另一条线：454 条真实玩家评论逐条标注「有无新闻跟进价值」，判「有」44 条（9.7%）。</p>
+      <div class="eval-grid" style="grid-template-columns:repeat(3,1fr)" id="anno-tiles"></div>
+      <div class="sec-title">判「有」的样例（含待核实项）</div>
+      <div class="anno-list" id="anno-list"></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2><span class="num">07</span>119 条真实视频明细</h2>
+    <p class="desc">点击表头可排序；「真实爆款」为热度分序前 20% 的 24 条。点标题旁链接可回原视频核对。</p>
+    <div class="tbl-tools">
+      <input type="text" id="q" placeholder="搜索标题 / 简介 / 编号">
+      <select id="filt" style="font:inherit;font-size:13px;padding:10px 12px;border:1px solid var(--line2);border-radius:10px;background:#fcfbf8">
+        <option value="all">全部 119 条</option>
+        <option value="hot">仅真实爆款（24 条）</option>
+        <option value="cold">仅非爆款（95 条）</option>
+      </select>
+      <span class="hint" id="cnt"></span>
+    </div>
+    <div class="tbl-wrap">
+      <table id="tbl">
+        <thead><tr>
+          <th data-k="rank">#</th>
+          <th data-k="title">选题标题</th>
+          <th data-k="like" class="num">点赞量</th>
+          <th data-k="comment" class="num">评论数</th>
+          <th data-k="fav" class="num">收藏量</th>
+          <th data-k="score" class="num">热度分序</th>
+          <th data-k="date">发布</th>
+          <th data-k="is_hot">真实爆款</th>
+        </tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 视图 4：方法与合规 ============ -->
+<div class="view" id="v-method">
+  <div class="notes">
+    <div class="card note-card">
+      <h3>数据来源与合规</h3>
+      <ul>
+        <li><b>唯一数据对象</b>：B 站公开视频《阴阳师》相关 119 条，通过官方公开接口采集，含标题 / 简介 / 点赞 / 评论 / 收藏 / 播放 / 发布日期 / 原视频 URL。</li>
+        <li><b>采集时间</b>：<span id="m-date">—</span>；每条保留稳定编号（BV-0001 起）与原视频 URL，可回查原文。</li>
+        <li><b>脱敏</b>：UP 主以代号表示，不采集隐私字段；只取公开可见的互动量。</li>
+        <li><b>可更换数据</b>：改 <code>fetch_bilibili.py</code> 关键词或抓取量重跑，再运行 <code>build_ui.py</code> 即按新真实数据刷新本界面与概率。</li>
+      </ul>
+    </div>
+    <div class="card note-card">
+      <h3>算法与能力边界</h3>
+      <ul>
+        <li><b>算法</b>：热度分序（三项 min-max 归一化求和）→ 前 20% 定真实爆款 → 8 类特征真实爆款率 → 伯努利朴素贝叶斯合成概率。代码见 <code>爆款概率分类器.py</code>。</li>
+        <li><b>能</b>：给选题输出可追溯的爆款概率；给真实指标按经验分布分类；留一法验证；一键回溯命中样本。</li>
+        <li><b>不能</b>：不保证预测必然成真（留一法准确率约 66%）；不调用大模型打分；不替你完成人工标注、抽检核实与一致率计算。</li>
+        <li><b>立场</b>：概率是「基于历史真实数据的可能性估计」，不是「已证实事实」，也不是模型臆测。</li>
+      </ul>
+    </div>
+  </div>
+  <div class="warn" style="margin-top:20px"><b>关于 A / B 两条线</b>：本界面展示的是老师 12-23 定稿主线 <b>B 线（基于真实数据的爆款概率）</b>；A 线（454 条评论判「有无新闻跟进价值」，标注底稿 <code>data/标注结果_454条.csv</code>）保留为另一条可用线，数据不冲突。答辩交哪条按老师最终口径定。</div>
+</div>
+
+<footer>
+  <span>《阴阳师》视频爆款概率分类器 · 面向网易游戏新媒体剪辑实习生岗 · 基于 119 条真实 B 站数据</span>
+  <span id="f-date">数据采集 —</span>
+</footer>
+</div>
+
+<script>
+const DATA = __PAYLOAD_JSON__;
+
+const $ = id => document.getElementById(id);
+const fmt = n => Number(n).toLocaleString('zh-CN');
+const pct = x => (x*100).toFixed(1) + '%';
+
+// 头部徽章
+$('b-n').textContent = DATA.meta.n;
+$('b-hot').textContent = DATA.meta.hot;
+$('b-date').textContent = DATA.meta.collected.slice(0,10);
+$('m-date').textContent = DATA.meta.collected;
+$('f-date').textContent = '数据采集 ' + DATA.meta.collected;
+$('base-txt').textContent = pct(DATA.meta.base) + '（' + DATA.meta.n + ' 条中 ' + DATA.meta.hot + ' 条）';
+$('cmp-base').textContent = pct(DATA.meta.base);
+$('cmp-mark').style.left = (DATA.meta.base*100) + '%';
+
+// 示例选题按钮
+DATA.demo_titles.forEach((t,i) => {
+  const b = document.createElement('button');
+  b.className = 'chip'; b.textContent = '示例 ' + (i+1) + '：' + t.slice(0,20) + (t.length>20?'…':'');
+  b.onclick = () => { $('title').value = t; $('summary').value = ''; runPredict(); };
+  $('demos').appendChild(b);
+});
+
+// 特征命中（与 Python feature_hits 完全一致）
+function featureHits(title, summary=''){
+  const text = title + ' ' + summary;
+  const out = {};
+  for (const [name, words] of Object.entries(DATA.features)){
+    out[name] = words.some(w => text.includes(w)) ? 1 : 0;
+  }
+  return out;
+}
+
+// 伯努利朴素贝叶斯（与 Python Trainer.prob 完全一致）
+function prob(title, summary=''){
+  const xs = featureHits(title, summary);
+  let log1 = Math.log(DATA.meta.base);
+  let log0 = Math.log(1 - DATA.meta.base);
+  for (const [name, x] of Object.entries(xs)){
+    const p1 = DATA.p_x_given_hot[name], p0 = DATA.p_x_given_cold[name];
+    log1 += Math.log(x ? p1 : 1 - p1);
+    log0 += Math.log(x ? p0 : 1 - p0);
+  }
+  const m = Math.max(log1, log0);
+  const e1 = Math.exp(log1 - m), e0 = Math.exp(log0 - m);
+  return { p: e1/(e1+e0), xs };
+}
+
+function colorFor(p){ return p>=0.45 ? '#b23a2e' : (p>=0.20 ? '#a9842e' : '#2e7a68'); }
+function levelFor(p){ return p>=0.45 ? ['高','high'] : (p>=0.20 ? ['中','mid'] : ['低','low']); }
+
+function runPredict(){
+  const title = $('title').value.trim();
+  if (!title){ $('title').focus(); return; }
+  const summary = $('summary').value.trim();
+  const {p, xs} = prob(title, summary);
+  const on = Object.keys(xs).filter(k => xs[k]);
+  const [lv, lvCls] = levelFor(p);
+  const col = colorFor(p);
+
+  $('result').style.display = 'block';
+  $('pct-v').textContent = (p*100).toFixed(1) + '%';
+  $('pct-v').style.color = col;
+  $('arc').setAttribute('stroke', col);
+  $('arc').setAttribute('stroke-dashoffset', (439.8*(1-p)).toFixed(1));
+  $('level').textContent = '可能性：' + lv;
+  $('level').className = 'level ' + lvCls;
+  $('cmp-fill').style.width = (p*100) + '%';
+  $('cmp-fill').style.background = col;
+  $('cmp-mark').style.left = (DATA.meta.base*100) + '%';
+
+  const ev = $('evidence'); ev.innerHTML = '';
+  if (on.length){
+    on.forEach(name => {
+      const s = DATA.feat_stat[name];
+      const d = document.createElement('div'); d.className = 'ev';
+      d.innerHTML = `<span class="name">${name}<span class="tag">命中</span></span>
+        <span class="stat">真实 ${s.n} 条 / 爆款 ${s.hot} 条 = <b>${pct(s.rate)}</b></span>`;
+      ev.appendChild(d);
+    });
+    $('formula').innerHTML = '合成方式：全样本基线 <code>' + pct(DATA.meta.base) + '</code> + 以上 ' + on.length +
+      ' 类特征的真实出现率（拉普拉斯平滑），按伯努利朴素贝叶斯相乘归一化 → <b>' + pct(p) +
+      '</b>。<br>数据来源：' + DATA.meta.n + ' 条真实 B 站视频的点赞 / 评论 / 收藏，非大模型生成。';
+  } else {
+    ev.innerHTML = '<div class="none-ev">未命中任何已归纳特征，概率回落到全样本真实基线 ' + pct(DATA.meta.base) + '</div>';
+    $('formula').innerHTML = '该选题不含 8 类已归纳特征，按真实全样本基线 <code>' + pct(DATA.meta.base) + '</code> 给出。';
+  }
+
+  // 回溯命中的真实爆款样本
+  const tb = $('trace-box');
+  if (on.length){
+    const hits = DATA.videos.filter(v => v.is_hot===1 && on.some(k => DATA.features[k].some(w => (v.title+' '+v.summary).includes(w))));
+    if (hits.length){
+      tb.style.display = 'block';
+      const ul = $('trace-list'); ul.innerHTML = '';
+      hits.slice(0,8).forEach(v => {
+        const li = document.createElement('li');
+        li.innerHTML = `[热度#${v.rank} · 赞${fmt(v.like)}] <a href="${v.url}" target="_blank" rel="noopener">${v.title}</a>`;
+        ul.appendChild(li);
+      });
+      if (hits.length>8){ const li=document.createElement('li'); li.textContent='…… 另有 '+(hits.length-8)+' 条同类真实爆款'; ul.appendChild(li); }
+    } else tb.style.display='none';
+  } else tb.style.display='none';
+}
+$('go').onclick = runPredict;
+$('title').addEventListener('keydown', e => { if((e.ctrlKey||e.metaKey)&&e.key==='Enter') runPredict(); });
+
+// 真实指标分类（与 Python report_metrics 完全一致）
+function runMetrics(){
+  const like = Number($('m-like').value), comment = Number($('m-comment').value), fav = Number($('m-fav').value);
+  if ([like,comment,fav].some(x => !Number.isFinite(x)||x<0)) return;
+  const b = DATA.bounds, met = DATA.metrics;
+  const norm = (m,val) => (val - b[m][0]) / ((b[m][1]-b[m][0]) || 1);
+  const s = norm('点赞量',like) + norm('收藏量',fav) + norm('评论数',comment);
+  const below = DATA.real_scores.filter(x => x <= s).length;
+  const p = below / DATA.real_scores.length;
+  const isHot = s >= DATA.meta.hot_cut;
+  $('m-out').style.display = 'block';
+  $('mo-score').textContent = s.toFixed(4);
+  $('mo-pct').textContent = pct(p) + '（' + below + '/' + DATA.real_scores.length + ' 条真实视频不如它）';
+  $('mo-cut').textContent = DATA.meta.hot_cut.toFixed(4);
+  $('mo-verdict').innerHTML = `<span class="verdict ${isHot?'yes':'no'}">${isHot?'爆款':'非爆款'}</span>`;
+}
+$('m-go').onclick = runMetrics;
+
+// 留一法评估盒
+const ev = DATA.eval;
+$('eval-grid').innerHTML = [
+  ['准确率', pct(ev.acc)], ['精确率', pct(ev.prec)], ['召回率', pct(ev.rec)], ['AUC', ev.auc.toFixed(3)]
+].map(([k,v]) => `<div class="eval-box"><div class="v">${v}</div><div class="k">${k}</div></div>`).join('');
+
+// 真实爆款速览
+$('top-hot').innerHTML = DATA.videos.slice(0,6).map(v =>
+  `<div class="row" style="display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px dashed var(--line);font-size:12.5px">
+     <div style="flex:1"><span style="color:var(--vermilion);font-weight:700;margin-right:6px">#${v.rank}</span>
+       <a href="${v.url}" target="_blank" rel="noopener" style="color:var(--ink);text-decoration:none;font-weight:600">${v.title}</a></div>
+     <span style="color:var(--ink2);white-space:nowrap;font-variant-numeric:tabular-nums">赞${fmt(v.like)}</span>
+   </div>`).join('');
+
+// 看板统计块
+$('tiles').innerHTML = [
+  ['a', DATA.meta.n, '真实视频条数', 'B 站公开数据'],
+  ['b', DATA.meta.hot, '真实爆款条数', '热度分序前 20%'],
+  ['c', pct(DATA.meta.base), '全样本爆款基线', '客观统计结果'],
+  ['d', pct(ev.acc), '留一法准确率', 'AUC ' + ev.auc.toFixed(3)],
+].map(([c,k,v,s]) => `<div class="tile ${c}"><div class="k">${v}</div><div class="v">${k}</div><div class="s">${s}</div></div>`).join('');
+
+// 特征爆款率条形图
+const fs = Object.entries(DATA.feat_stat).sort((a,b) => b[1].rate - a[1].rate);
+$('bar-base').textContent = pct(DATA.meta.base);
+$('bars').innerHTML = fs.map(([name,s]) => {
+  const cls = s.rate>=0.45?'hi':(s.rate>=0.20?'mid':'lo');
+  const w = Math.max(2, s.rate*100);
+  return `<div class="bar-row" title="真实 ${s.n} 条 / 爆款 ${s.hot} 条">
+    <span class="lbl">${name}</span>
+    <div class="bar-track"><div class="bar-fill ${cls}" style="width:${w}%">${s.n}条</div>
+      <div class="base-ref" style="left:${DATA.meta.base*100}%"></div></div>
+    <span class="val">${pct(s.rate)}</span></div>`;
+}).join('');
+
+// A 线标注概览
+$('anno-tiles').innerHTML = [
+  [DATA.meta.comment_total, '标注评论总数'], [DATA.meta.comment_yes, '判「有」跟进价值'], [DATA.meta.comment_no, '判「无」']
+].map(([v,k]) => `<div class="eval-box"><div class="v" style="color:var(--vermilion)">${v}</div><div class="k">${k}</div></div>`).join('');
+$('anno-list').innerHTML = DATA.anno.top_yes.slice(0,6).map(a =>
+  `<div class="anno-item"><div class="q">${a.id} · ${a.text}</div>
+     <div class="m"><b>理由：</b>${a.reason}<br><b>待核实：</b>${a.verify}　<b>向谁：</b>${a.who}</div></div>`).join('');
+
+// 视频明细表
+let sortK='rank', sortDir=1;
+function renderTbl(){
+  let rows = DATA.videos.slice();
+  const q = $('q').value.trim().toLowerCase();
+  const f = $('filt').value;
+  if (f==='hot') rows = rows.filter(v=>v.is_hot===1);
+  if (f==='cold') rows = rows.filter(v=>v.is_hot===0);
+  if (q) rows = rows.filter(v => (v.title+' '+v.summary+' '+v.id).toLowerCase().includes(q));
+  rows.sort((a,b)=>{
+    let x=a[sortK], y=b[sortK];
+    if (typeof x==='string') return x.localeCompare(y,'zh-CN')*sortDir;
+    return (x-y)*sortDir;
+  });
+  $('cnt').textContent = '显示 ' + rows.length + ' / ' + DATA.meta.n + ' 条';
+  $('tbody').innerHTML = rows.map(v => `<tr class="${v.is_hot?'hot-row':''}">
+    <td class="num">${v.rank}</td>
+    <td><span class="t-title">${v.title}</span><a href="${v.url}" target="_blank" rel="noopener">${v.id} · ${v.bvid} ↗</a></td>
+    <td class="num">${fmt(v.like)}</td>
+    <td class="num">${fmt(v.comment)}</td>
+    <td class="num">${fmt(v.fav)}</td>
+    <td class="num"><b>${v.score.toFixed(4)}</b></td>
+    <td>${v.date}</td>
+    <td><span class="pill ${v.is_hot?'y':'n'}">${v.is_hot?'爆款':'非爆款'}</span></td>
+  </tr>`).join('');
+}
+document.querySelectorAll('#tbl th').forEach(th => th.onclick = () => {
+  const k = th.dataset.k;
+  if (sortK===k) sortDir*=-1; else { sortK=k; sortDir=(k==='rank'||k==='score'||k==='like'||k==='comment'||k==='fav')?-1:1; }
+  renderTbl();
+});
+$('q').addEventListener('input', renderTbl);
+$('filt').addEventListener('change', renderTbl);
+
+// Tab 切换
+document.querySelectorAll('.tab').forEach(btn => btn.onclick = () => {
+  document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  btn.classList.add('active');
+  $('v-'+btn.dataset.v).classList.add('active');
+});
+
+// 初始渲染
+$('title').value = DATA.demo_titles[0];
+runPredict();
+runMetrics();
+renderTbl();
+</script>
+</body>
+</html>
