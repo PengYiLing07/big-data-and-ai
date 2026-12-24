@@ -21,6 +21,7 @@
   python 新闻价值分类器.py --demo                          # 跑若干真实样本与示例
   python 新闻价值分类器.py --eval                          # 分层 5 折交叉验证
   python 新闻价值分类器.py --batch data/对照核验_模板.csv     # 批量分类并与底稿/大模型对照
+  python 新闻价值分类器.py --cases                          # 导出误选/漏选候选与代价分析
   python 新闻价值分类器.py -i                              # 交互输入
   python 新闻价值分类器.py --threshold 0.35 "评论文本"        # 调阈值（偏向多抓线索）
 """
@@ -196,6 +197,93 @@ def evaluate(rows, k=5, threshold=DEFAULT_THRESHOLD):
     }
 
 
+def cross_val_details(rows, k=5, threshold=DEFAULT_THRESHOLD):
+    """分层 k 折交叉验证，逐条返回 (真实标注, 预测标注, P(有), 行)。"""
+    folds = stratified_folds(rows, k=k)
+    out = []
+    for i in range(k):
+        train = [r for j, f in enumerate(folds) if j != i for r in f]
+        test = folds[i]
+        clf = NBClassifier(train)
+        for r in test:
+            p, _ = clf.log_prob(r["脱敏正文"])
+            pred = "有" if p >= threshold else "无"
+            out.append((r[LABEL], pred, p, r))
+    return out
+
+
+def cases_report(rows, k=5, threshold=DEFAULT_THRESHOLD, top=8):
+    """生成误选/漏选候选与代价分析文本（可复现）。"""
+    details = cross_val_details(rows, k=k, threshold=threshold)
+    m = evaluate(rows, k=k, threshold=threshold)
+    fp = sorted([(p, r) for t, pr, p, r in details if t == "无" and pr == "有"],
+                key=lambda x: -x[0])
+    fn = sorted([(p, r) for t, pr, p, r in details if t == "有" and pr == "无"],
+                key=lambda x: -x[0])
+
+    def fmt_case(p, r):
+        body = r["脱敏正文"].replace("\n", " ")
+        return (f"   [{r['稳定编号']}] {r['来源']} | P(有)={p:.1%}\n"
+                f"     原话：{body[:140]}\n"
+                f"     原文定位：{r['原文定位']}")
+
+    lines = []
+    A = lines.append
+    A("=" * 72)
+    A("《阴阳师》评论新闻价值分诊 · 误选 / 漏选代价分析（单人口径）")
+    A("=" * 72)
+    A(f"模型：{Path(__file__).name}（多项式朴素贝叶斯，字符 1/2-gram + 五条标准信号词加权）")
+    A(f"数据：{len(rows)} 条四平台正文去重真实评论（有 {sum(1 for r in rows if r[LABEL]=='有')} / "
+      f"无 {sum(1 for r in rows if r[LABEL]=='无')}），阈值 {threshold:.2f}")
+    A(f"验证：分层 {k} 折交叉验证（非训练集记忆），准确率 {m['acc']:.1%} / "
+      f"精确率 {m['prec']:.1%} / 召回率 {m['rec']:.1%} / F1 {m['f1']:.1%} / AUC {m['auc']:.3f}")
+    A(f"混淆矩阵（以「有」为正类）：TP={m['tp']}  FP(误选)={m['fp']}  "
+      f"FN(漏选)={m['fn']}  TN={m['tn']}")
+    A("")
+    A("【口径说明】单人作业，无需两人一致率；模型正确率以交叉验证为准。")
+    A("  标签列来自 AI 辅助标注底稿（待本人复核），故本节衡量的是「分类器对这批标注的")
+    A("  泛化拟合」与「误选/漏选的代价类型」，不是对照人工真值的最终结论。")
+    A("  红线：有跟进价值 ≠ 已证实事实；所有评论均为用户陈述，核实由人完成。")
+    A("")
+    A("-" * 72)
+    A(f"误选 FP：真「无」被判「有」，共 {len(fp)} 条（按 P(有) 降序取前 {top}）")
+    A("  代价方向：把无新闻价值的评论当线索，浪费记者有限的核实精力")
+    A("  （对应老师「只能打一个核实电话」的取舍）。")
+    A("-" * 72)
+    for p, r in fp[:top]:
+        A(fmt_case(p, r))
+    A("")
+    A("-" * 72)
+    A(f"漏选 FN：真「有」被判「无」，共 {len(fn)} 条（按 P(有) 降序取前 {top}）")
+    A("  代价方向：漏掉真正值得跟进的公共议题或权益线索，可能造成报道缺位、舆情被忽视。")
+    A("-" * 72)
+    for p, r in fn[:top]:
+        A(fmt_case(p, r))
+    A("")
+    A("-" * 72)
+    A("各一例 · 代价说明（示范，供本人复核后按实际判断改写）")
+    A("-" * 72)
+    if fp:
+        p, r = fp[0]
+        A(f"误选例 [{r['稳定编号']}] P(有)={p:.1%}：")
+        A(f"  {r['脱敏正文'].replace(chr(10), ' ')[:140]}")
+        A("  代价：把这条判为有跟进价值，会占用一次本就有限的核实机会；")
+        A("  逐条回原文核对后若无可查事实，白耗精力，还可能挤掉真正该核实的权益线索。")
+    A("")
+    if fn:
+        p, r = fn[0]
+        A(f"漏选例 [{r['稳定编号']}] P(有)={p:.1%}：")
+        A(f"  {r['脱敏正文'].replace(chr(10), ' ')[:140]}")
+        A("  代价：这类涉及登录故障 / 账号权益的具体陈述若属实具公共性，")
+        A("  模型因长尾表述没见过、被常见字稀释而漏选，会造成报道缺位；")
+        A("  说明纯统计词袋对「具体可核实线索」的召回有限，需人工复核兜底。")
+    A("")
+    A("【如何复现】python 新闻价值分类器.py --cases")
+    A("【如何调工作点】新闻分诊漏选代价更高时可降阈值多抓线索，但会抬高误选，")
+    A("  用 --threshold 0.35 --cases 对比精确率/召回率权衡后自定。")
+    return "\n".join(lines), fp, fn
+
+
 def show(text, clf, threshold=DEFAULT_THRESHOLD):
     lab, p, ev = clf.predict(text, threshold)
     print("=" * 68)
@@ -259,6 +347,14 @@ def main():
         print(f"  混淆矩阵（以「有」为正类）：TP={m['tp']}  FP(误选)={m['fp']}  FN(漏选)={m['fn']}  TN={m['tn']}")
         print("  说明：正类仅 53 条（15.2%），类别不均衡，精确率与召回率存在权衡；")
         print("        这是文本对人工标注的统计拟合上限，如实报告，不夸大。")
+        return
+
+    if cmd == "--cases":
+        report, fp, fn = cases_report(rows, k=5, threshold=threshold)
+        out = DATA.parent / "分类代价分析.txt"
+        out.write_text(report, encoding="utf-8")
+        print(report)
+        print(f"\n已写入 {out}")
         return
 
     if cmd == "--batch":
