@@ -133,8 +133,9 @@ def run_report():
     modelm = [(r["本人标注"], r["大模型输出"].strip()) for r in rows if r["大模型输出"].strip() in ("有", "无")]
 
     if not classm and not modelm:
-        print("对照列（同学标注 / 大模型输出）均为空，尚不能计算。")
-        print("请先：① 找同学独立标注；② 用 prompt 跑大模型并填结果；再运行本工具。")
+        print("对照列（大模型输出 / 同学标注）均为空，尚不能计算。")
+        print("单人作业：请把 prompt 跑大模型的结果填进「大模型输出」列再运行本工具；")
+        print("「同学标注」与两人一致率属小组口径，单人作业不适用，保持留空即可。")
         print("（工具不代填对照结果，核验真伪与测模型表现必须分开。）")
         return
 
