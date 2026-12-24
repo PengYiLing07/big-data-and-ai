@@ -8,6 +8,7 @@
 import csv
 import json
 import math
+from collections import Counter
 from pathlib import Path
 
 import 爆款概率分类器 as clf
@@ -57,10 +58,11 @@ def main():
         "date": r["发布日期"], "url": r["原视频URL"], "is_hot": r["is_hot"],
     } for r in rows]
 
-    # A 线标注统计
-    with (DATA / "标注结果_454条.csv").open(encoding="utf-8-sig") as f:
+    # A 线标注统计（四平台 350 条主表）
+    with (DATA / "标注结果_多平台350条.csv").open(encoding="utf-8-sig") as f:
         anno = list(csv.DictReader(f))
     yes = [a for a in anno if a["有无新闻跟进价值"] == "有"]
+    src_dist = dict(Counter(a["来源"] for a in anno))
     # 按判断理由中的主题归类
     themes = {}
     for a in yes:
@@ -92,7 +94,7 @@ def main():
             "【攻略】阴阳师每周攒3000勾玉，萌新必看保姆级教程",
             "开局氪7000块！从肝开始的阴阳师，想成为大佬的第一天",
         ],
-        "anno": {"themes": themes, "top_yes": top_yes},
+        "anno": {"themes": themes, "top_yes": top_yes, "src_dist": src_dist},
     }
 
     tpl = (HERE / "ui_template.html").read_text(encoding="utf-8")

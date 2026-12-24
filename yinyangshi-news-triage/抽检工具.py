@@ -34,9 +34,12 @@ def write_csv(path, rows, fields):
 
 
 def sample_a(seed, n):
-    """A 线：从 454 条标注结果抽，回连 clean_comments.csv 核对原文。"""
-    labels = read_csv(DATA / "标注结果_454条.csv")
-    raw = {r["稳定编号"]: r for r in read_csv(DATA / "clean_comments.csv")}
+    """A 线：从 350 条四平台主标注表抽，按稳定编号回连各平台原始表核对原文。"""
+    labels = read_csv(DATA / "标注结果_多平台350条.csv")
+    raw = {}
+    for src_file in ["clean_comments.csv", "hykb_comments.csv", "bilibili_comments.csv"]:
+        for r in read_csv(DATA / src_file):
+            raw[r["稳定编号"]] = r
     picked = random.Random(seed).sample(labels, min(n, len(labels)))
     out = []
     for i, r in enumerate(picked, 1):
@@ -44,6 +47,7 @@ def sample_a(seed, n):
         out.append({
             "抽检序号": i,
             "稳定编号": r["稳定编号"],
+            "来源": r["来源"],
             "标注结论": r["有无新闻跟进价值"],
             "判断理由": r["判断理由"],
             "支撑判断原话": r["支撑判断原话"],

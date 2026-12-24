@@ -378,8 +378,10 @@ footer{margin-top:40px;padding-top:20px;border-top:1px solid var(--line);
     </div>
     <div class="card">
       <h2><span class="num">06</span>A 线：评论新闻跟进价值标注</h2>
-      <p class="desc">另一条线：454 条真实玩家评论逐条标注「有无新闻跟进价值」，判「有」44 条（9.7%）。</p>
+      <p class="desc">另一条线：348 条四平台真实玩家评论（正文去重）逐条标注「有无新闻跟进价值」。</p>
       <div class="eval-grid" style="grid-template-columns:repeat(3,1fr)" id="anno-tiles"></div>
+      <div class="sec-title">平台分布（四来源，无重复内容）</div>
+      <div class="bars" id="src-bars"></div>
       <div class="sec-title">判「有」的样例（含待核实项）</div>
       <div class="anno-list" id="anno-list"></div>
     </div>
@@ -436,7 +438,7 @@ footer{margin-top:40px;padding-top:20px;border-top:1px solid var(--line);
       </ul>
     </div>
   </div>
-  <div class="warn" style="margin-top:20px"><b>关于 A / B 两条线</b>：本界面展示的是老师 12-23 定稿主线 <b>B 线（基于真实数据的爆款概率）</b>；A 线（454 条评论判「有无新闻跟进价值」，标注底稿 <code>data/标注结果_454条.csv</code>）保留为另一条可用线，数据不冲突。答辩交哪条按老师最终口径定。</div>
+  <div class="warn" style="margin-top:20px"><b>关于 A / B 两条线</b>：本界面展示的是老师 12-23 定稿主线 <b>B 线（基于真实数据的爆款概率）</b>；A 线（348 条四平台评论判「有无新闻跟进价值」，标注底稿 <code>data/标注结果_多平台350条.csv</code>）保留为另一条可用线，数据不冲突。答辩交哪条按老师最终口径定。</div>
 </div>
 
 <footer>
@@ -611,6 +613,16 @@ $('bars').innerHTML = fs.map(([name,s]) => {
 $('anno-tiles').innerHTML = [
   [DATA.meta.comment_total, '标注评论总数'], [DATA.meta.comment_yes, '判「有」跟进价值'], [DATA.meta.comment_no, '判「无」']
 ].map(([v,k]) => `<div class="eval-box"><div class="v" style="color:var(--vermilion)">${v}</div><div class="k">${k}</div></div>`).join('');
+// 平台分布条形图
+const sd = Object.entries(DATA.anno.src_dist).sort((a,b)=>b[1]-a[1]);
+const sdMax = Math.max(...sd.map(x=>x[1])) || 1;
+$('src-bars').innerHTML = sd.map(([name,v]) => {
+  const w = Math.max(2, v/sdMax*100);
+  return `<div class="bar-row" style="grid-template-columns:130px 1fr 40px">
+    <span class="lbl">${name}</span>
+    <div class="bar-track"><div class="bar-fill" style="width:${w}%"></div></div>
+    <span class="val">${v}</span></div>`;
+}).join('');
 $('anno-list').innerHTML = DATA.anno.top_yes.slice(0,6).map(a =>
   `<div class="anno-item"><div class="q">${a.id} · ${a.text}</div>
      <div class="m"><b>理由：</b>${a.reason}<br><b>待核实：</b>${a.verify}　<b>向谁：</b>${a.who}</div></div>`).join('');
