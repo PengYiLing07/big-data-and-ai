@@ -11,6 +11,10 @@
   python 抽检工具.py                     # A 线（评论新闻价值）随机抽 10 条
   python 抽检工具.py --line B            # B 线（爆款概率/标注样本）随机抽 10 条
   python 抽检工具.py --seed 42 --n 10    # 指定随机种子与条数（种子固定=可复现）
+  python 抽检工具.py --out data/新表.csv  # 输出到新文件，不覆盖已填好的核实表
+
+保护：默认输出文件若已存在且核实列已填，工具会拒绝覆盖（避免冲掉已填结果），
+      需要重抽时请指定 --out 另存，或加 --force 强制覆盖。
 """
 import argparse
 import csv
@@ -98,18 +102,30 @@ def main():
     ap.add_argument("--line", choices=["A", "B"], default="A", help="A=评论新闻价值标注，B=爆款样本")
     ap.add_argument("--seed", type=int, default=20261223, help="随机种子，固定即可复现")
     ap.add_argument("--n", type=int, default=10, help="抽检条数，默认 10")
+    ap.add_argument("--out", default="", help="输出路径，默认沿用 抽检核实表_A/B线.csv")
+    ap.add_argument("--force", action="store_true", help="允许覆盖已填写核实列的表")
     args = ap.parse_args()
 
     if args.line == "A":
         rows = sample_a(args.seed, args.n)
         fields = list(rows[0].keys())
-        out = DATA / "抽检核实表_A线.csv"
+        out = Path(args.out) if args.out else DATA / "抽检核实表_A线.csv"
         title = "A 线（评论新闻价值标注）"
     else:
         rows = sample_b(args.seed, args.n)
         fields = list(rows[0].keys())
-        out = DATA / "抽检核实表_B线.csv"
+        out = Path(args.out) if args.out else DATA / "抽检核实表_B线.csv"
         title = "B 线（爆款样本）"
+
+    # 保护：已有核实列填写内容时拒绝覆盖，避免冲掉人工/已核对结果
+    if out.exists() and not args.force:
+        with out.open(encoding="utf-8-sig") as f:
+            existing = list(csv.DictReader(f))
+        vcol = [k for k in fields if k.startswith("本人核对_")]
+        if existing and any(str(r.get(v, "")).strip() for r in existing for v in vcol):
+            print(f"已阻止覆盖：{out} 的核实列已有内容。")
+            print("如需重抽请指定 --out 另存，或加 --force 强制覆盖。")
+            return
 
     write_csv(out, rows, fields)
     print("=" * 66)
