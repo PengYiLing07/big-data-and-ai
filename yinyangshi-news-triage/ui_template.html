@@ -265,7 +265,7 @@ footer{margin-top:40px;padding-top:20px;border-top:1px solid var(--line);
       <h1>《阴阳师》视频爆款概率分类器</h1>
     </div>
   </div>
-  <p class="sub">输入一个视频选题，输出它成为爆款的概率 <b>XX%</b>。概率完全来自 <b>119 条真实 B 站视频</b>的点赞 / 评论 / 收藏统计，每一条都能拆解、追溯到具体真实样本 —— <b>不含大模型主观判断</b>。面向「网易游戏新媒体剪辑实习生」岗的选题策划场景。</p>
+  <p class="sub">输入一个<b>还没做的新选题 / 新想法</b>，分类器基于 <b>119 条真实 B 站视频</b>的历史数据，估计它<b>成为爆款的概率 XX%</b> —— 这是<b>发布前的预测</b>，不是查某个已发布话题有多爆。每个概率都能拆解、追溯到同类真实样本，<b>不含大模型主观判断</b>。面向「网易游戏新媒体剪辑实习生」岗的选题策划场景。</p>
   <div class="badges">
     <span class="badge hot"><b id="b-n">119</b> 条真实视频</span>
     <span class="badge"><b id="b-hot">24</b> 条真实爆款（热度前 20%）</span>
@@ -275,24 +275,23 @@ footer{margin-top:40px;padding-top:20px;border-top:1px solid var(--line);
 </header>
 
 <div class="tabs">
-  <button class="tab active" data-v="predict">选题爆款概率</button>
-  <button class="tab" data-v="metrics">真实指标分类</button>
+  <button class="tab active" data-v="predict">新选题 → 爆款概率</button>
   <button class="tab" data-v="board">数据看板</button>
   <button class="tab" data-v="method">方法与合规</button>
 </div>
 
-<!-- ============ 视图 1：选题爆款概率 ============ -->
+<!-- ============ 视图 1：新选题 → 爆款概率 ============ -->
 <div class="view active" id="v-predict">
   <div class="grid g-main">
     <div class="card">
-      <h2><span class="num">01</span>输入选题</h2>
-      <p class="desc">发布前就能看到的标题 + 脚本简介，分类器据此命中真实特征并计算概率。</p>
-      <label class="field" for="title">选题标题</label>
-      <textarea id="title" placeholder="例如：《阴阳师》新式神CG丨月夜之约（CV：钉宫理惠）"></textarea>
+      <h2><span class="num">01</span>输入你的新想法</h2>
+      <p class="desc">写下你<b>打算做、还没发布</b>的视频选题或脚本点子，分类器据此命中真实特征，估计它成为爆款的概率。</p>
+      <label class="field" for="title">新选题 / 想法（发布前）</label>
+      <textarea id="title" placeholder="例如：打算做一期新式神CG混剪，请知名声优配音"></textarea>
       <label class="field" for="summary" style="margin-top:12px">脚本 / 简介（可选，输入后一起识别特征）</label>
       <input type="text" id="summary" placeholder="可留空">
       <div class="chips" id="demos"></div>
-      <button class="btn" id="go">计算爆款概率</button>
+      <button class="btn" id="go">预测成为爆款的概率</button>
 
       <div class="result" id="result" style="display:none">
         <div class="gauge-wrap">
@@ -325,8 +324,8 @@ footer{margin-top:40px;padding-top:20px;border-top:1px solid var(--line);
     <div class="card">
       <h2><span class="num">02</span>它怎么算的</h2>
       <p class="desc">一句话：把「真实历史里同类选题的爆款率」合成当前概率。</p>
-      <div class="sec-title">① 什么叫「爆款」</div>
-      <p style="font-size:13px;color:var(--ink2)">119 条真实视频，把<b>点赞量、评论数、收藏量</b>各自归一化后求和得「热度分序」，取<b>前 20%（24 条）</b>为真实爆款。这是客观统计结果，不是谁拍脑袋定的。</p>
+      <div class="sec-title">① 训练数据里「爆款」怎么定义</div>
+      <p style="font-size:13px;color:var(--ink2)">119 条真实视频，把<b>点赞量、评论数、收藏量</b>各自归一化后求和得「热度分序」，取<b>前 20%（24 条）</b>为真实爆款（这是给历史视频打标签用的，不是让你查某条已发布视频有多爆）。客观统计结果，不是谁拍脑袋定的。</p>
       <div class="sec-title">② 8 类选题特征</div>
       <p style="font-size:13px;color:var(--ink2)">从 119 条真实标题归纳出发布前即可观测的特征（官方CG、联动、抽卡、攻略、氪金挑战……），逐类统计「命中条数 / 其中爆款条数 / 爆款率」。</p>
       <div class="sec-title">③ 合成概率</div>
@@ -334,50 +333,22 @@ footer{margin-top:40px;padding-top:20px;border-top:1px solid var(--line);
       <div class="sec-title">④ 真实表现（留一法）</div>
       <div class="eval-grid" id="eval-grid"></div>
       <p style="font-size:11.5px;color:var(--ink3);margin-top:10px">留一法：每条用其余 118 条真实数据训练、再预测自己，如实报告，不夸大。</p>
-      <div class="warn">老师口径：<b>「给一个选题，说它成为爆款的概率是 XX%，这是基于已有真实数据的，不是模型瞎说。」</b>本工具输出的每个百分数都来自真实互动数据统计，可逐条追溯；不调用大模型给选题打分。</div>
+      <div class="warn">老师口径：<b>「给一个选题，说它成为爆款的概率是 XX%，这是基于已有真实数据的，不是模型瞎说。」</b>输入的是你还没发布的新想法，输出的每个百分数都来自真实互动数据统计，可逐条追溯；不调用大模型给选题打分。</div>
     </div>
   </div>
 </div>
 
-<!-- ============ 视图 2：真实指标分类 ============ -->
-<div class="view" id="v-metrics">
-  <div class="grid g-main">
-    <div class="card">
-      <h2><span class="num">03</span>真实指标分类</h2>
-      <p class="desc">对应老师演示的「把点赞之类的数据做分类」：给一条真实视频的三个互动指标，按 119 条真实分布算经验分位并判定是否爆款。</p>
-      <div class="tri">
-        <div><label class="field" for="m-like">点赞量</label><input type="number" id="m-like" value="256922" min="0"></div>
-        <div><label class="field" for="m-comment">评论数</label><input type="number" id="m-comment" value="22300" min="0"></div>
-        <div><label class="field" for="m-fav">收藏量</label><input type="number" id="m-fav" value="176475" min="0"></div>
-      </div>
-      <button class="btn" id="m-go">按真实数据分类</button>
-      <div class="metric-out" id="m-out" style="display:none">
-        <div class="row"><span>热度分序（三项归一化求和）</span><b id="mo-score">—</b></div>
-        <div class="row"><span>在 119 条真实数据中的经验分位</span><b id="mo-pct">—</b></div>
-        <div class="row"><span>真实爆款阈值（热度分序 ≥）</span><b id="mo-cut">—</b></div>
-        <div class="row"><span>按真实数据分类</span><span id="mo-verdict">—</span></div>
-        <div class="formula" style="margin-top:12px">经验分位 = 真实 119 条中热度分序不高于该值的比例；阈值 = 真实热度分序前 20% 的临界值。纯统计、非大模型。</div>
-      </div>
-    </div>
-    <div class="card">
-      <h2><span class="num">04</span>真实爆款样本速览</h2>
-      <p class="desc">热度分序最高的 6 条真实视频 —— 爆款线就是由这些真实数据划出来的。</p>
-      <div id="top-hot"></div>
-    </div>
-  </div>
-</div>
-
-<!-- ============ 视图 3：数据看板 ============ -->
+<!-- ============ 视图 2：数据看板 ============ -->
 <div class="view" id="v-board">
   <div class="tiles" id="tiles"></div>
   <div class="grid g-main" style="margin-bottom:20px">
     <div class="card">
-      <h2><span class="num">05</span>8 类选题的真实爆款率</h2>
+      <h2><span class="num">03</span>8 类选题的真实爆款率</h2>
       <p class="desc">每类命中多少条真实视频、其中多少条爆款。红色虚线为全样本基线 <span id="bar-base"></span>。</p>
       <div class="bars" id="bars"></div>
     </div>
     <div class="card">
-      <h2><span class="num">06</span>A 线：评论新闻跟进价值标注</h2>
+      <h2><span class="num">04</span>A 线：评论新闻跟进价值标注</h2>
       <p class="desc">另一条线：348 条四平台真实玩家评论（正文去重）逐条标注「有无新闻跟进价值」。</p>
       <div class="eval-grid" style="grid-template-columns:repeat(3,1fr)" id="anno-tiles"></div>
       <div class="sec-title">平台分布（四来源，无重复内容）</div>
@@ -387,7 +358,7 @@ footer{margin-top:40px;padding-top:20px;border-top:1px solid var(--line);
     </div>
   </div>
   <div class="card">
-    <h2><span class="num">07</span>119 条真实视频明细</h2>
+    <h2><span class="num">05</span>119 条真实视频明细（训练数据来源）</h2>
     <p class="desc">点击表头可排序；「真实爆款」为热度分序前 20% 的 24 条。点标题旁链接可回原视频核对。</p>
     <div class="tbl-tools">
       <input type="text" id="q" placeholder="搜索标题 / 简介 / 编号">
@@ -416,7 +387,7 @@ footer{margin-top:40px;padding-top:20px;border-top:1px solid var(--line);
   </div>
 </div>
 
-<!-- ============ 视图 4：方法与合规 ============ -->
+<!-- ============ 视图 3：方法与合规 ============ -->
 <div class="view" id="v-method">
   <div class="notes">
     <div class="card note-card">
@@ -432,7 +403,7 @@ footer{margin-top:40px;padding-top:20px;border-top:1px solid var(--line);
       <h3>算法与能力边界</h3>
       <ul>
         <li><b>算法</b>：热度分序（三项 min-max 归一化求和）→ 前 20% 定真实爆款 → 8 类特征真实爆款率 → 伯努利朴素贝叶斯合成概率。代码见 <code>爆款概率分类器.py</code>。</li>
-        <li><b>能</b>：给选题输出可追溯的爆款概率；给真实指标按经验分布分类；留一法验证；一键回溯命中样本。</li>
+        <li><b>能</b>：输入一个还没发布的新选题 / 想法，输出可追溯的「成为爆款概率 XX%」（发布前预测）；留一法验证；一键回溯命中样本。</li>
         <li><b>不能</b>：不保证预测必然成真（留一法准确率约 66%）；不调用大模型打分；不替你完成人工标注、抽检核实与一致率计算。</li>
         <li><b>立场</b>：概率是「基于历史真实数据的可能性估计」，不是「已证实事实」，也不是模型臆测。</li>
       </ul>
@@ -556,37 +527,11 @@ function runPredict(){
 $('go').onclick = runPredict;
 $('title').addEventListener('keydown', e => { if((e.ctrlKey||e.metaKey)&&e.key==='Enter') runPredict(); });
 
-// 真实指标分类（与 Python report_metrics 完全一致）
-function runMetrics(){
-  const like = Number($('m-like').value), comment = Number($('m-comment').value), fav = Number($('m-fav').value);
-  if ([like,comment,fav].some(x => !Number.isFinite(x)||x<0)) return;
-  const b = DATA.bounds, met = DATA.metrics;
-  const norm = (m,val) => (val - b[m][0]) / ((b[m][1]-b[m][0]) || 1);
-  const s = norm('点赞量',like) + norm('收藏量',fav) + norm('评论数',comment);
-  const below = DATA.real_scores.filter(x => x <= s).length;
-  const p = below / DATA.real_scores.length;
-  const isHot = s >= DATA.meta.hot_cut;
-  $('m-out').style.display = 'block';
-  $('mo-score').textContent = s.toFixed(4);
-  $('mo-pct').textContent = pct(p) + '（' + below + '/' + DATA.real_scores.length + ' 条真实视频不如它）';
-  $('mo-cut').textContent = DATA.meta.hot_cut.toFixed(4);
-  $('mo-verdict').innerHTML = `<span class="verdict ${isHot?'yes':'no'}">${isHot?'爆款':'非爆款'}</span>`;
-}
-$('m-go').onclick = runMetrics;
-
 // 留一法评估盒
 const ev = DATA.eval;
 $('eval-grid').innerHTML = [
   ['准确率', pct(ev.acc)], ['精确率', pct(ev.prec)], ['召回率', pct(ev.rec)], ['AUC', ev.auc.toFixed(3)]
 ].map(([k,v]) => `<div class="eval-box"><div class="v">${v}</div><div class="k">${k}</div></div>`).join('');
-
-// 真实爆款速览
-$('top-hot').innerHTML = DATA.videos.slice(0,6).map(v =>
-  `<div class="row" style="display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px dashed var(--line);font-size:12.5px">
-     <div style="flex:1"><span style="color:var(--vermilion);font-weight:700;margin-right:6px">#${v.rank}</span>
-       <a href="${v.url}" target="_blank" rel="noopener" style="color:var(--ink);text-decoration:none;font-weight:600">${v.title}</a></div>
-     <span style="color:var(--ink2);white-space:nowrap;font-variant-numeric:tabular-nums">赞${fmt(v.like)}</span>
-   </div>`).join('');
 
 // 看板统计块
 $('tiles').innerHTML = [
@@ -672,7 +617,6 @@ document.querySelectorAll('.tab').forEach(btn => btn.onclick = () => {
 // 初始渲染
 $('title').value = DATA.demo_titles[0];
 runPredict();
-runMetrics();
 renderTbl();
 </script>
 </body>
