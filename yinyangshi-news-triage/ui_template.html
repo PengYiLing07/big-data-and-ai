@@ -146,8 +146,11 @@ textarea{resize:vertical;min-height:66px}
 .ev .name{font-size:13.5px;font-weight:600;display:flex;align-items:center;gap:8px}
 .ev .name .tag{font-size:10px;color:var(--vermilion);background:var(--vermilion-soft);
   padding:1px 6px;border-radius:5px;font-weight:700}
+.ev .name .tag.down{color:var(--jade);background:var(--jade-soft)}
 .ev .stat{font-size:12px;color:var(--ink2);white-space:nowrap;font-variant-numeric:tabular-nums}
 .ev .stat b{color:var(--vermilion);font-size:13.5px}
+.ev.down .stat b{color:var(--jade)}
+.ev-group{font-size:11.5px;font-weight:700;color:var(--ink2);margin:4px 0 -2px}
 .none-ev{font-size:12.5px;color:var(--ink3);background:#fcfbf8;border:1px dashed var(--line2);
   border-radius:10px;padding:12px;text-align:center}
 .formula{font-size:11.5px;color:var(--ink3);margin-top:12px;line-height:1.7}
@@ -285,10 +288,10 @@ footer{margin-top:40px;padding-top:20px;border-top:1px solid var(--line);
   <div class="grid g-main">
     <div class="card">
       <h2><span class="num">01</span>输入你的新想法</h2>
-      <p class="desc">写下你<b>打算做、还没发布</b>的视频选题或脚本点子，分类器据此命中真实特征，估计它成为爆款的概率。</p>
-      <label class="field" for="title">新选题 / 想法（发布前）</label>
-      <textarea id="title" placeholder="例如：打算做一期新式神CG混剪，请知名声优配音"></textarea>
-      <label class="field" for="summary" style="margin-top:12px">脚本 / 简介（可选，输入后一起识别特征）</label>
+      <p class="desc">写下你<b>打算做、还没发布</b>的任意视频选题或脚本点子，分类器自动从 119 条真实标题里学到的词条中匹配，估计它成为爆款的概率。<b>不限题材、不限预设类型</b>。</p>
+      <label class="field" for="title">新选题 / 想法（发布前，任意内容）</label>
+      <textarea id="title" placeholder="例如：想做一期用AI给式神写同人曲的整活视频"></textarea>
+      <label class="field" for="summary" style="margin-top:12px">脚本 / 简介（可选，输入后一起参与词条匹配）</label>
       <input type="text" id="summary" placeholder="可留空">
       <div class="chips" id="demos"></div>
       <button class="btn" id="go">预测成为爆款的概率</button>
@@ -311,11 +314,11 @@ footer{margin-top:40px;padding-top:20px;border-top:1px solid var(--line);
             <div class="cmp-note">■ 本题概率　│ 基线 <span id="cmp-base">—</span></div>
           </div>
         </div>
-        <div class="sec-title" style="text-align:left">真实数据依据（命中特征 → 该类爆款率）</div>
+        <div class="sec-title" style="text-align:left">真实数据依据（命中词条 → 真实爆款率）</div>
         <div class="evidence" id="evidence"></div>
         <div class="formula" id="formula"></div>
         <details class="trace" id="trace-box" style="display:none">
-          <summary>展开回溯：命中特征对应的真实爆款视频（可点开原视频核对）</summary>
+          <summary>展开回溯：与本题最相似的真实视频（n-gram 重合度，可点开原视频核对）</summary>
           <ul id="trace-list"></ul>
         </details>
       </div>
@@ -326,13 +329,13 @@ footer{margin-top:40px;padding-top:20px;border-top:1px solid var(--line);
       <p class="desc">一句话：把「真实历史里同类选题的爆款率」合成当前概率。</p>
       <div class="sec-title">① 训练数据里「爆款」怎么定义</div>
       <p style="font-size:13px;color:var(--ink2)">119 条真实视频，把<b>点赞量、评论数、收藏量</b>各自归一化后求和得「热度分序」，取<b>前 20%（24 条）</b>为真实爆款（这是给历史视频打标签用的，不是让你查某条已发布视频有多爆）。客观统计结果，不是谁拍脑袋定的。</p>
-      <div class="sec-title">② 8 类选题特征</div>
-      <p style="font-size:13px;color:var(--ink2)">从 119 条真实标题归纳出发布前即可观测的特征（官方CG、联动、抽卡、攻略、氪金挑战……），逐类统计「命中条数 / 其中爆款条数 / 爆款率」。</p>
+      <div class="sec-title">② 从真实标题自动学词（不手写死关键词）</div>
+      <p style="font-size:13px;color:var(--ink2)">程序自动把 119 条真实标题/简介切成 2~3 字词组，只保留出现 ≥2 次、且不是普遍词（≤60%）的 <b id="m-vocab">—</b> 个有区分力词条，逐词统计它在真实爆款 / 非爆款里的出现率。<b>不预设选题类型</b>，因此任意新想法都能匹配。</p>
       <div class="sec-title">③ 合成概率</div>
-      <p style="font-size:13px;color:var(--ink2)">用<b>伯努利朴素贝叶斯</b>把「全样本基线 + 命中特征的真实频率」合成 P(爆款)，未命中特征则回落到基线。每个概率都能拆开指到具体特征与真实样本。</p>
+      <p style="font-size:13px;color:var(--ink2)">输入任意想法 → 取命中词条的<b>平均真实对数似然比</b>，按命中词数衰减后与全样本基线合成 P(爆款)；未命中任何词条时诚实回落到基线 <span id="m-base">—</span>。每个概率都能拆开指到具体词条与真实样本。</p>
       <div class="sec-title">④ 真实表现（留一法）</div>
       <div class="eval-grid" id="eval-grid"></div>
-      <p style="font-size:11.5px;color:var(--ink3);margin-top:10px">留一法：每条用其余 118 条真实数据训练、再预测自己，如实报告，不夸大。</p>
+      <p style="font-size:11.5px;color:var(--ink3);margin-top:10px">留一法：每条用其余 118 条真实数据训练、再预测自己，如实报告，不夸大。为覆盖<b>任意想法</b>而不是只认几种预设类型，阈值分类准确率较固定关键词版有所下降，但排序区分力（AUC）更高、召回率更高（宁可多报候选、少漏爆款）。这是真实权衡。</p>
       <div class="warn">老师口径：<b>「给一个选题，说它成为爆款的概率是 XX%，这是基于已有真实数据的，不是模型瞎说。」</b>输入的是你还没发布的新想法，输出的每个百分数都来自真实互动数据统计，可逐条追溯；不调用大模型给选题打分。</div>
     </div>
   </div>
@@ -343,8 +346,8 @@ footer{margin-top:40px;padding-top:20px;border-top:1px solid var(--line);
   <div class="tiles" id="tiles"></div>
   <div class="grid g-main" style="margin-bottom:20px">
     <div class="card">
-      <h2><span class="num">03</span>8 类选题的真实爆款率</h2>
-      <p class="desc">每类命中多少条真实视频、其中多少条爆款。红色虚线为全样本基线 <span id="bar-base"></span>。</p>
+      <h2><span class="num">03</span>自动学出的高区分度词条</h2>
+      <p class="desc">从 119 条真实标题自动学到的词条中，最能推高 / 拉低爆款概率的各 8 个（每条至少命中 3 条真实视频）。条形为真实爆款率，红色虚线为全样本基线 <span id="bar-base"></span>。</p>
       <div class="bars" id="bars"></div>
     </div>
     <div class="card">
@@ -402,9 +405,9 @@ footer{margin-top:40px;padding-top:20px;border-top:1px solid var(--line);
     <div class="card note-card">
       <h3>算法与能力边界</h3>
       <ul>
-        <li><b>算法</b>：热度分序（三项 min-max 归一化求和）→ 前 20% 定真实爆款 → 8 类特征真实爆款率 → 伯努利朴素贝叶斯合成概率。代码见 <code>爆款概率分类器.py</code>。</li>
-        <li><b>能</b>：输入一个还没发布的新选题 / 想法，输出可追溯的「成为爆款概率 XX%」（发布前预测）；留一法验证；一键回溯命中样本。</li>
-        <li><b>不能</b>：不保证预测必然成真（留一法准确率约 66%）；不调用大模型打分；不替你完成人工标注、抽检核实与一致率计算。</li>
+        <li><b>算法</b>：热度分序（三项 min-max 归一化求和）→ 前 20% 定真实爆款 → 自动学 2~3 字 n-gram 词条 → 命中词平均真实对数似然比 + 命中词数衰减 + 基线合成概率。代码见 <code>爆款概率分类器.py</code>。</li>
+        <li><b>能</b>：输入任意还没发布的新选题 / 想法（不限预设类型），输出可追溯的「成为爆款概率 XX%」（发布前预测）；留一法验证；一键回溯最相似真实视频。</li>
+        <li><b>不能</b>：不保证预测必然成真（留一法 AUC 0.730、准确率 44.5%、召回率 87.5%，属于有区分度的可能性估计，不是定论）；不调用大模型打分；不替你完成人工标注、抽检核实与一致率计算。</li>
         <li><b>立场</b>：概率是「基于历史真实数据的可能性估计」，不是「已证实事实」，也不是模型臆测。</li>
       </ul>
     </div>
@@ -434,6 +437,8 @@ $('f-date').textContent = '数据采集 ' + DATA.meta.collected;
 $('base-txt').textContent = pct(DATA.meta.base) + '（' + DATA.meta.n + ' 条中 ' + DATA.meta.hot + ' 条）';
 $('cmp-base').textContent = pct(DATA.meta.base);
 $('cmp-mark').style.left = (DATA.meta.base*100) + '%';
+$('m-vocab').textContent = DATA.meta.vocab;
+$('m-base').textContent = pct(DATA.meta.base);
 
 // 示例选题按钮
 DATA.demo_titles.forEach((t,i) => {
@@ -443,40 +448,61 @@ DATA.demo_titles.forEach((t,i) => {
   $('demos').appendChild(b);
 });
 
-// 特征命中（与 Python feature_hits 完全一致）
-function featureHits(title, summary=''){
-  const text = title + ' ' + summary;
-  const out = {};
-  for (const [name, words] of Object.entries(DATA.features)){
-    out[name] = words.some(w => text.includes(w)) ? 1 : 0;
+// 与 Python norm() 严格等价：只保留 Unicode 字母/数字/下划线（\p{L}\p{N}_ == Python \w）
+function norm(s){
+  return (s||'').toLowerCase().replace(/[^\p{L}\p{N}_]+/gu, '');
+}
+// 与 Python grams() 严格等价：字符 2-gram + 3-gram 集合
+function grams(s, ns=[2,3]){
+  const t = norm(s), out = new Set();
+  for (const n of ns){
+    for (let i=0;i<=t.length-n;i++) out.add(t.slice(i,i+n));
   }
   return out;
 }
 
-// 伯努利朴素贝叶斯（与 Python Trainer.prob 完全一致）
+// 自动学词 + 平均对数似然比（与 Python Trainer.prob 逐位一致）
 function prob(title, summary=''){
-  const xs = featureHits(title, summary);
-  let log1 = Math.log(DATA.meta.base);
-  let log0 = Math.log(1 - DATA.meta.base);
-  for (const [name, x] of Object.entries(xs)){
-    const p1 = DATA.p_x_given_hot[name], p0 = DATA.p_x_given_cold[name];
-    log1 += Math.log(x ? p1 : 1 - p1);
-    log0 += Math.log(x ? p0 : 1 - p0);
+  const base = DATA.meta.base;
+  const q = grams(title + ' ' + summary);
+  const g = [...q].filter(t => Object.prototype.hasOwnProperty.call(DATA.llr, t));
+  if (!g.length) return { p: base, up: [], down: [], n_hits: 0, sims: [] };
+  const avg = g.reduce((a,t) => a + DATA.llr[t], 0) / g.length;
+  const log_odds = Math.log(base/(1-base)) + DATA.meta.power * avg * (g.length/(g.length + DATA.meta.damp));
+  const p = 1/(1 + Math.exp(-log_odds));
+  const cmpTerm = (a,b) => (DATA.llr[b] - DATA.llr[a]) || (a < b ? -1 : (a > b ? 1 : 0));
+  const hits = g.slice().sort(cmpTerm);
+  const up = hits.filter(t => DATA.llr[t] > 0).slice(0,6)
+    .map(t => ({ t, llr: DATA.llr[t], s: DATA.feat_stat[t] }));
+  const down = hits.slice().reverse().filter(t => DATA.llr[t] < 0).slice(0,4)
+    .map(t => ({ t, llr: DATA.llr[t], s: DATA.feat_stat[t] }));
+  const sims = [];
+  for (const v of DATA.videos){
+    const d = grams(v.title + ' ' + v.summary);
+    let inter = 0;
+    q.forEach(t => { if (d.has(t)) inter++; });
+    if (inter) sims.push({ j: inter/(q.size + d.size - inter), v });
   }
-  const m = Math.max(log1, log0);
-  const e1 = Math.exp(log1 - m), e0 = Math.exp(log0 - m);
-  return { p: e1/(e1+e0), xs };
+  sims.sort((a,b) => (b.j - a.j) || a.v.id.localeCompare(b.v.id));
+  return { p, up, down, n_hits: g.length, sims: sims.slice(0,5) };
 }
 
 function colorFor(p){ return p>=0.45 ? '#b23a2e' : (p>=0.20 ? '#a9842e' : '#2e7a68'); }
 function levelFor(p){ return p>=0.45 ? ['高','high'] : (p>=0.20 ? ['中','mid'] : ['低','low']); }
 
+function evRow(item, label, cls){
+  const s = item.s;
+  const d = document.createElement('div'); d.className = 'ev' + (cls ? ' '+cls : '');
+  d.innerHTML = `<span class="name">「${item.t}」<span class="tag ${cls||''}">${label}</span></span>
+    <span class="stat">真实 ${s.n} 条 / 爆款 ${s.hot} 条 = <b>${pct(s.rate)}</b></span>`;
+  return d;
+}
+
 function runPredict(){
   const title = $('title').value.trim();
   if (!title){ $('title').focus(); return; }
   const summary = $('summary').value.trim();
-  const {p, xs} = prob(title, summary);
-  const on = Object.keys(xs).filter(k => xs[k]);
+  const {p, up, down, n_hits, sims} = prob(title, summary);
   const [lv, lvCls] = levelFor(p);
   const col = colorFor(p);
 
@@ -492,36 +518,34 @@ function runPredict(){
   $('cmp-mark').style.left = (DATA.meta.base*100) + '%';
 
   const ev = $('evidence'); ev.innerHTML = '';
-  if (on.length){
-    on.forEach(name => {
-      const s = DATA.feat_stat[name];
-      const d = document.createElement('div'); d.className = 'ev';
-      d.innerHTML = `<span class="name">${name}<span class="tag">命中</span></span>
-        <span class="stat">真实 ${s.n} 条 / 爆款 ${s.hot} 条 = <b>${pct(s.rate)}</b></span>`;
-      ev.appendChild(d);
-    });
-    $('formula').innerHTML = '合成方式：全样本基线 <code>' + pct(DATA.meta.base) + '</code> + 以上 ' + on.length +
-      ' 类特征的真实出现率（拉普拉斯平滑），按伯努利朴素贝叶斯相乘归一化 → <b>' + pct(p) +
-      '</b>。<br>数据来源：' + DATA.meta.n + ' 条真实 B 站视频的点赞 / 评论 / 收藏，非大模型生成。';
+  if (n_hits){
+    if (up.length){
+      const h = document.createElement('div'); h.className='ev-group'; h.textContent='推高概率的词条（真实爆款率高于基线）'; ev.appendChild(h);
+      up.forEach(it => ev.appendChild(evRow(it, '推高', '')));
+    }
+    if (down.length){
+      const h = document.createElement('div'); h.className='ev-group'; h.textContent='拉低概率的词条（真实爆款率低于基线）'; ev.appendChild(h);
+      down.forEach(it => ev.appendChild(evRow(it, '拉低', 'down')));
+    }
+    $('formula').innerHTML = '合成方式：命中从 ' + DATA.meta.vocab + ' 个真实词条中自动匹配的 ' + n_hits +
+      ' 个区分性词条，取其平均真实对数似然比，按命中词数衰减后与全样本基线 <code>' + pct(DATA.meta.base) +
+      '</code> 合成 → <b>' + pct(p) + '</b>。<br>数据来源：' + DATA.meta.n +
+      ' 条真实 B 站视频的点赞 / 评论 / 收藏，非大模型生成。';
   } else {
-    ev.innerHTML = '<div class="none-ev">未命中任何已归纳特征，概率回落到全样本真实基线 ' + pct(DATA.meta.base) + '</div>';
-    $('formula').innerHTML = '该选题不含 8 类已归纳特征，按真实全样本基线 <code>' + pct(DATA.meta.base) + '</code> 给出。';
+    ev.innerHTML = '<div class="none-ev">该想法未命中词表中的任何区分性词条，概率诚实回落到全样本真实基线 ' + pct(DATA.meta.base) + '</div>';
+    $('formula').innerHTML = '该想法不含已学到的区分性词条，按真实全样本基线 <code>' + pct(DATA.meta.base) + '</code> 给出。';
   }
 
-  // 回溯命中的真实爆款样本
+  // 回溯最相似真实视频
   const tb = $('trace-box');
-  if (on.length){
-    const hits = DATA.videos.filter(v => v.is_hot===1 && on.some(k => DATA.features[k].some(w => (v.title+' '+v.summary).includes(w))));
-    if (hits.length){
-      tb.style.display = 'block';
-      const ul = $('trace-list'); ul.innerHTML = '';
-      hits.slice(0,8).forEach(v => {
-        const li = document.createElement('li');
-        li.innerHTML = `[热度#${v.rank} · 赞${fmt(v.like)}] <a href="${v.url}" target="_blank" rel="noopener">${v.title}</a>`;
-        ul.appendChild(li);
-      });
-      if (hits.length>8){ const li=document.createElement('li'); li.textContent='…… 另有 '+(hits.length-8)+' 条同类真实爆款'; ul.appendChild(li); }
-    } else tb.style.display='none';
+  if (sims.length){
+    tb.style.display = 'block';
+    const ul = $('trace-list'); ul.innerHTML = '';
+    sims.forEach(({j, v}) => {
+      const li = document.createElement('li');
+      li.innerHTML = `[重合度 ${pct(j)} · ${v.is_hot?'<b style="color:var(--vermilion)">爆款</b>':'非爆款'} · 热度#${v.rank} · 赞${fmt(v.like)}] <a href="${v.url}" target="_blank" rel="noopener">${v.title}</a>`;
+      ul.appendChild(li);
+    });
   } else tb.style.display='none';
 }
 $('go').onclick = runPredict;
@@ -541,14 +565,19 @@ $('tiles').innerHTML = [
   ['d', pct(ev.acc), '留一法准确率', 'AUC ' + ev.auc.toFixed(3)],
 ].map(([c,k,v,s]) => `<div class="tile ${c}"><div class="k">${v}</div><div class="v">${k}</div><div class="s">${s}</div></div>`).join('');
 
-// 特征爆款率条形图
-const fs = Object.entries(DATA.feat_stat).sort((a,b) => b[1].rate - a[1].rate);
+// 高区分度词条条形图（推高 8 个 + 拉低 8 个，均至少命中 3 条真实视频）
+const byLlr = Object.entries(DATA.llr)
+  .filter(([t]) => DATA.feat_stat[t].n >= 3)
+  .sort((a,b) => b[1] - a[1]);
+const fs = byLlr.slice(0,8).concat(byLlr.slice(-8))
+  .map(([term]) => [term, DATA.feat_stat[term]])
+  .sort((a,b) => b[1].rate - a[1].rate);
 $('bar-base').textContent = pct(DATA.meta.base);
 $('bars').innerHTML = fs.map(([name,s]) => {
   const cls = s.rate>=0.45?'hi':(s.rate>=0.20?'mid':'lo');
   const w = Math.max(2, s.rate*100);
   return `<div class="bar-row" title="真实 ${s.n} 条 / 爆款 ${s.hot} 条">
-    <span class="lbl">${name}</span>
+    <span class="lbl">「${name}」</span>
     <div class="bar-track"><div class="bar-fill ${cls}" style="width:${w}%">${s.n}条</div>
       <div class="base-ref" style="left:${DATA.meta.base*100}%"></div></div>
     <span class="val">${pct(s.rate)}</span></div>`;

@@ -1,13 +1,12 @@
 # -*- coding: utf-8 -*-
 """把真实数据与爆款概率分类器参数导出为单文件 HTML 界面。
 
-算法真源是 爆款概率分类器.py，本脚本只复用它的 Trainer / FEATURES / HOT_RATIO，
+算法真源是 爆款概率分类器.py，本脚本只复用它的 Trainer / llr / feat_stat / HOT_RATIO，
 把拟合好的参数与 119 条真实视频、A 线标注统计内嵌进 ui_template.html，
 保证界面算出的概率与命令行完全一致（零第三方依赖、离线可开）。
 """
 import csv
 import json
-import math
 from collections import Counter
 from pathlib import Path
 
@@ -23,10 +22,10 @@ def compute_eval(rows):
     for i, r in enumerate(rows):
         train = rows[:i] + rows[i + 1:]
         t = clf.Trainer(train)
-        p, _ = t.prob(r["标题"], r.get("简介", ""))
+        p, _, _ = t.prob(r["标题"], r.get("简介", ""))
         scores.append(p)
         labels.append(r["is_hot"])
-    thr = 0.20
+    thr = 0.30
     pred = [1 if s >= thr else 0 for s in scores]
     tp = sum(1 for p, y in zip(pred, labels) if p == 1 and y == 1)
     fp = sum(1 for p, y in zip(pred, labels) if p == 1 and y == 0)
@@ -34,9 +33,11 @@ def compute_eval(rows):
     acc = (len(labels) - fp - fn) / len(labels)
     prec = tp / (tp + fp) if tp + fp else 0
     rec = tp / (tp + fn) if tp + fn else 0
+    f1 = 2 * prec * rec / (prec + rec) if prec + rec else 0
     return {
         "n": len(rows), "hot": sum(labels), "thr": thr,
-        "acc": acc, "prec": prec, "rec": rec, "auc": clf.auc(scores, labels),
+        "acc": acc, "prec": prec, "rec": rec, "f1": f1,
+        "auc": clf.auc(scores, labels),
     }
 
 
@@ -75,13 +76,14 @@ def main():
         "meta": {
             "n": len(rows), "hot": len(t.hot), "base": t.base,
             "hot_ratio": clf.HOT_RATIO, "hot_cut": hot_cut,
+            "power": clf.POWER, "damp": clf.DAMP,
+            "min_df": clf.MIN_DF, "max_df_ratio": clf.MAX_DF_RATIO,
+            "vocab": len(t.vocab),
             "collected": rows[0]["采集时间"],
             "comment_total": len(anno), "comment_yes": len(yes),
             "comment_no": len(anno) - len(yes),
         },
-        "features": clf.FEATURES,
-        "p_x_given_hot": t.p_x_given_hot,
-        "p_x_given_cold": t.p_x_given_cold,
+        "llr": t.llr,
         "feat_stat": {k: {"n": v[0], "hot": v[1], "rate": v[2]}
                       for k, v in t.feat_stat.items()},
         "bounds": bounds, "metrics": metrics,
@@ -90,9 +92,11 @@ def main():
         "eval": compute_eval(rows),
         "demo_titles": [
             "打算做一期新式神CG混剪，请知名声优配音",
-            "想蹭联动热点做一支创意短视频",
+            "想拍一期玩家访谈，聊聊老玩家这五年",
+            "做个阴阳师电竞比赛解说视频",
             "准备出一期萌新攒勾玉保姆级攻略",
-            "策划开局氪一万抽全图鉴的挑战视频",
+            "想做一期用AI给式神写同人曲的整活视频",
+            "策划把式神做成定格动画的创意短片",
         ],
         "anno": {"themes": themes, "top_yes": top_yes, "src_dist": src_dist},
     }
@@ -102,9 +106,8 @@ def main():
     target = HERE / "阴阳师爆款概率分类器.html"
     target.write_text(out, encoding="utf-8")
     print(f"生成 {target.name} | {len(out)} 字符")
-    print(f"真源校验: base={t.base:.4f} hot={len(t.hot)}/{len(rows)} hot_cut={hot_cut:.4f}")
+    print(f"真源校验: base={t.base:.4f} hot={len(t.hot)}/{len(rows)} vocab={len(t.vocab)} hot_cut={hot_cut:.4f}")
     print("eval:", {k: round(v, 4) if isinstance(v, float) else v for k, v in payload["eval"].items()})
-    print("特征统计:", {k: f"{v['n']}/{v['hot']}={v['rate']:.1%}" for k, v in payload["feat_stat"].items()})
 
 
 if __name__ == "__main__":
