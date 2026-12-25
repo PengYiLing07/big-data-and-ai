@@ -268,10 +268,10 @@ footer{margin-top:40px;padding-top:20px;border-top:1px solid var(--line);
       <h1>《阴阳师》视频爆款概率分类器</h1>
     </div>
   </div>
-  <p class="sub">输入一个<b>还没做的新选题 / 新想法</b>，分类器基于 <b>119 条真实 B 站视频</b>的历史数据，估计它<b>成为爆款的概率 XX%</b> —— 这是<b>发布前的预测</b>，不是查某个已发布话题有多爆。每个概率都能拆解、追溯到同类真实样本，<b>不含大模型主观判断</b>。面向「网易游戏新媒体剪辑实习生」岗的选题策划场景。</p>
+  <p class="sub">输入一个<b>还没做的新选题 / 新想法</b>，分类器基于 <b><span class="jn">—</span> 条真实 B 站视频</b>的历史数据，估计它<b>成为爆款的概率 XX%</b> —— 这是<b>发布前的预测</b>，不是查某个已发布话题有多爆。每个概率都能拆解、追溯到同类真实样本，<b>不含大模型主观判断</b>。面向「网易游戏新媒体剪辑实习生」岗的选题策划场景。</p>
   <div class="badges">
-    <span class="badge hot"><b id="b-n">119</b> 条真实视频</span>
-    <span class="badge"><b id="b-hot">24</b> 条真实爆款（热度前 20%）</span>
+    <span class="badge hot"><b id="b-n">—</b> 条真实视频</span>
+    <span class="badge"><b id="b-hot">—</b> 条真实爆款（热度前 20%）</span>
     <span class="badge"><span class="dot"></span> 数据来源：B 站公开数据 · 采集于 <b id="b-date">—</b></span>
     <span class="badge">纯统计 · 零第三方依赖 · 可复现</span>
   </div>
@@ -288,7 +288,7 @@ footer{margin-top:40px;padding-top:20px;border-top:1px solid var(--line);
   <div class="grid g-main">
     <div class="card">
       <h2><span class="num">01</span>输入你的新想法</h2>
-      <p class="desc">写下你<b>打算做、还没发布</b>的任意视频选题或脚本点子，分类器自动从 119 条真实标题里学到的词条中匹配，估计它成为爆款的概率。<b>不限题材、不限预设类型</b>。</p>
+      <p class="desc">写下你<b>打算做、还没发布</b>的任意视频选题或脚本点子，分类器自动从 <span class="jn">—</span> 条真实标题里学到的词条中匹配，估计它成为爆款的概率。<b>不限题材、不限预设类型</b>。</p>
       <label class="field" for="title">新选题 / 想法（发布前，任意内容）</label>
       <textarea id="title" placeholder="例如：想做一期用AI给式神写同人曲的整活视频"></textarea>
       <label class="field" for="summary" style="margin-top:12px">脚本 / 简介（可选，输入后一起参与词条匹配）</label>
@@ -328,14 +328,14 @@ footer{margin-top:40px;padding-top:20px;border-top:1px solid var(--line);
       <h2><span class="num">02</span>它怎么算的</h2>
       <p class="desc">一句话：把「真实历史里同类选题的爆款率」合成当前概率。</p>
       <div class="sec-title">① 训练数据里「爆款」怎么定义</div>
-      <p style="font-size:13px;color:var(--ink2)">119 条真实视频，把<b>点赞量、评论数、收藏量</b>各自归一化后求和得「热度分序」，取<b>前 20%（24 条）</b>为真实爆款（这是给历史视频打标签用的，不是让你查某条已发布视频有多爆）。客观统计结果，不是谁拍脑袋定的。</p>
+      <p style="font-size:13px;color:var(--ink2)"><span class="jn">—</span> 条真实视频，把<b>点赞量、评论数、收藏量</b>各自归一化后求和得「热度分序」，取<b>前 20%（<span class="jhot">—</span> 条）</b>为真实爆款（这是给历史视频打标签用的，不是让你查某条已发布视频有多爆）。客观统计结果，不是谁拍脑袋定的。</p>
       <div class="sec-title">② 从真实标题自动学词（不手写死关键词）</div>
-      <p style="font-size:13px;color:var(--ink2)">程序自动把 119 条真实标题/简介切成 2~3 字词组，只保留出现 ≥2 次、且不是普遍词（≤60%）的 <b id="m-vocab">—</b> 个有区分力词条，逐词统计它在真实爆款 / 非爆款里的出现率。<b>不预设选题类型</b>，因此任意新想法都能匹配。</p>
+      <p style="font-size:13px;color:var(--ink2)">程序自动把 <span class="jn">—</span> 条真实标题/简介切成 2~3 字词组，只保留出现 ≥2 次、且不是普遍词（≤60%）的 <b id="m-vocab">—</b> 个有区分力词条，逐词统计它在真实爆款 / 非爆款里的出现率。<b>不预设选题类型</b>，因此任意新想法都能匹配。</p>
       <div class="sec-title">③ 合成概率</div>
       <p style="font-size:13px;color:var(--ink2)">输入任意想法 → 取命中词条的<b>平均真实对数似然比</b>，按命中词数衰减后与全样本基线合成 P(爆款)；未命中任何词条时诚实回落到基线 <span id="m-base">—</span>。每个概率都能拆开指到具体词条与真实样本。</p>
       <div class="sec-title">④ 真实表现（留一法）</div>
       <div class="eval-grid" id="eval-grid"></div>
-      <p style="font-size:11.5px;color:var(--ink3);margin-top:10px">留一法：每条用其余 118 条真实数据训练、再预测自己，如实报告，不夸大。为覆盖<b>任意想法</b>而不是只认几种预设类型，阈值分类准确率较固定关键词版有所下降，但排序区分力（AUC）更高、召回率更高（宁可多报候选、少漏爆款）。这是真实权衡。</p>
+      <p style="font-size:11.5px;color:var(--ink3);margin-top:10px">留一法：每条用其余 <span class="jn1">—</span> 条真实数据训练、再预测自己，如实报告，不夸大。为覆盖<b>任意想法</b>而不是只认几种预设类型，阈值分类准确率较固定关键词版有所下降，但排序区分力（AUC）更高、召回率更高（宁可多报候选、少漏爆款）。这是真实权衡。</p>
       <div class="warn">老师口径：<b>「给一个选题，说它成为爆款的概率是 XX%，这是基于已有真实数据的，不是模型瞎说。」</b>输入的是你还没发布的新想法，输出的每个百分数都来自真实互动数据统计，可逐条追溯；不调用大模型给选题打分。</div>
     </div>
   </div>
@@ -347,7 +347,7 @@ footer{margin-top:40px;padding-top:20px;border-top:1px solid var(--line);
   <div class="grid g-main" style="margin-bottom:20px">
     <div class="card">
       <h2><span class="num">03</span>自动学出的高区分度词条</h2>
-      <p class="desc">从 119 条真实标题自动学到的词条中，最能推高 / 拉低爆款概率的各 8 个（每条至少命中 3 条真实视频）。条形为真实爆款率，红色虚线为全样本基线 <span id="bar-base"></span>。</p>
+      <p class="desc">从 <span class="jn">—</span> 条真实标题自动学到的词条中，最能推高 / 拉低爆款概率的各 8 个（每条至少命中 3 条真实视频）。条形为真实爆款率，红色虚线为全样本基线 <span id="bar-base"></span>。</p>
       <div class="bars" id="bars"></div>
     </div>
     <div class="card">
@@ -361,14 +361,14 @@ footer{margin-top:40px;padding-top:20px;border-top:1px solid var(--line);
     </div>
   </div>
   <div class="card">
-    <h2><span class="num">05</span>119 条真实视频明细（训练数据来源）</h2>
-    <p class="desc">点击表头可排序；「真实爆款」为热度分序前 20% 的 24 条。点标题旁链接可回原视频核对。</p>
+    <h2><span class="num">05</span><span class="jn">—</span> 条真实视频明细（训练数据来源）</h2>
+    <p class="desc">点击表头可排序；「真实爆款」为热度分序前 20% 的 <span class="jhot">—</span> 条。点标题旁链接可回原视频核对。</p>
     <div class="tbl-tools">
       <input type="text" id="q" placeholder="搜索标题 / 简介 / 编号">
       <select id="filt" style="font:inherit;font-size:13px;padding:10px 12px;border:1px solid var(--line2);border-radius:10px;background:#fcfbf8">
-        <option value="all">全部 119 条</option>
-        <option value="hot">仅真实爆款（24 条）</option>
-        <option value="cold">仅非爆款（95 条）</option>
+        <option value="all" id="opt-all">全部 — 条</option>
+        <option value="hot" id="opt-hot">仅真实爆款（— 条）</option>
+        <option value="cold" id="opt-cold">仅非爆款（— 条）</option>
       </select>
       <span class="hint" id="cnt"></span>
     </div>
@@ -396,7 +396,7 @@ footer{margin-top:40px;padding-top:20px;border-top:1px solid var(--line);
     <div class="card note-card">
       <h3>数据来源与合规</h3>
       <ul>
-        <li><b>唯一数据对象</b>：B 站公开视频《阴阳师》相关 119 条，通过官方公开接口采集，含标题 / 简介 / 点赞 / 评论 / 收藏 / 播放 / 发布日期 / 原视频 URL。</li>
+        <li><b>唯一数据对象</b>：B 站公开视频《阴阳师》相关 <span class="jn">—</span> 条，通过官方公开接口采集，含标题 / 简介 / 点赞 / 评论 / 收藏 / 播放 / 发布日期 / 原视频 URL。</li>
         <li><b>采集时间</b>：<span id="m-date">—</span>；每条保留稳定编号（BV-0001 起）与原视频 URL，可回查原文。</li>
         <li><b>脱敏</b>：UP 主以代号表示，不采集隐私字段；只取公开可见的互动量。</li>
         <li><b>可更换数据</b>：改 <code>fetch_bilibili.py</code> 关键词或抓取量重跑，再运行 <code>build_ui.py</code> 即按新真实数据刷新本界面与概率。</li>
@@ -407,7 +407,7 @@ footer{margin-top:40px;padding-top:20px;border-top:1px solid var(--line);
       <ul>
         <li><b>算法</b>：热度分序（三项 min-max 归一化求和）→ 前 20% 定真实爆款 → 自动学 2~3 字 n-gram 词条 → 命中词平均真实对数似然比 + 命中词数衰减 + 基线合成概率。代码见 <code>爆款概率分类器.py</code>。</li>
         <li><b>能</b>：输入任意还没发布的新选题 / 想法（不限预设类型），输出可追溯的「成为爆款概率 XX%」（发布前预测）；留一法验证；一键回溯最相似真实视频。</li>
-        <li><b>不能</b>：不保证预测必然成真（留一法 AUC 0.730、准确率 44.5%、召回率 87.5%，属于有区分度的可能性估计，不是定论）；不调用大模型打分；不替你完成人工标注、抽检核实与一致率计算。</li>
+        <li><b>不能</b>：不保证预测必然成真（留一法 AUC <span id="m-auc">—</span>、准确率 <span id="m-acc">—</span>、召回率 <span id="m-rec">—</span>，属于有区分度的可能性估计，不是定论）；不调用大模型打分；不替你完成人工标注、抽检核实与一致率计算。</li>
         <li><b>立场</b>：概率是「基于历史真实数据的可能性估计」，不是「已证实事实」，也不是模型臆测。</li>
       </ul>
     </div>
@@ -416,7 +416,7 @@ footer{margin-top:40px;padding-top:20px;border-top:1px solid var(--line);
 </div>
 
 <footer>
-  <span>《阴阳师》视频爆款概率分类器 · 面向网易游戏新媒体剪辑实习生岗 · 基于 119 条真实 B 站数据</span>
+  <span>《阴阳师》视频爆款概率分类器 · 面向网易游戏新媒体剪辑实习生岗 · 基于 <span class="jn">—</span> 条真实 B 站数据</span>
   <span id="f-date">数据采集 —</span>
 </footer>
 </div>
@@ -439,6 +439,20 @@ $('cmp-base').textContent = pct(DATA.meta.base);
 $('cmp-mark').style.left = (DATA.meta.base*100) + '%';
 $('m-vocab').textContent = DATA.meta.vocab;
 $('m-base').textContent = pct(DATA.meta.base);
+// 所有条数 / 指标动态注入，换数据不用改文案
+{
+  const n = DATA.meta.n, hot = DATA.meta.hot, cold = n - hot;
+  document.querySelectorAll('.jn').forEach(e => e.textContent = n);
+  document.querySelectorAll('.jn1').forEach(e => e.textContent = n - 1);
+  document.querySelectorAll('.jhot').forEach(e => e.textContent = hot);
+  document.querySelectorAll('.jcold').forEach(e => e.textContent = cold);
+  $('opt-all').textContent = '全部 ' + n + ' 条';
+  $('opt-hot').textContent = '仅真实爆款（' + hot + ' 条）';
+  $('opt-cold').textContent = '仅非爆款（' + cold + ' 条）';
+  $('m-auc').textContent = DATA.eval.auc.toFixed(3);
+  $('m-acc').textContent = pct(DATA.eval.acc);
+  $('m-rec').textContent = pct(DATA.eval.rec);
+}
 
 // 示例选题按钮
 DATA.demo_titles.forEach((t,i) => {

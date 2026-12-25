@@ -6,13 +6,13 @@
 这是基于已有真实数据的，不是模型瞎说。」
 
 原理（纯统计，可追溯、可复现，零第三方依赖）：
-  1. 读 119 条真实 B 站视频的互动指标（点赞/评论/收藏）压缩成序（热度分序）；
-     取热度分序前 20% 作为「真实爆款」——这是客观统计结果，不是模型判断。
-  2. 从这 119 条真实标题/简介里「自动学出」有区分力的 2~3 字 n-gram 词条
+  1. 读 data/bilibili_videos.csv 全部真实 B 站视频的互动指标（点赞/评论/收藏）
+     压缩成序（热度分序）；取前 20% 作为「真实爆款」——客观统计结果，不是模型判断。
+  2. 从这些真实标题/简介里「自动学出」有区分力的 2~3 字 n-gram 词条
      （出现 2~60% 篇），逐词统计它在真实爆款 / 非爆款里的出现率。
      —— 不手写死固定关键词表，因此能覆盖任意新想法，而不是只对几种预设选题有反应。
   3. 输入任意新选题 → 取其命中词条的「平均真实对数似然比」，按命中词数衰减
-     后与全样本基线合成 P(爆款)。命中不到任何词条时诚实回落到基线 20.2%。
+     后与全样本基线合成 P(爆款)。命中不到任何词条时诚实回落到全样本基线（当前 20.0%）。
   4. 每个概率都能拆开追溯到具体命中词条的真实爆款率，并列出最相似的真实视频
      （编号/标题/是否爆款/原视频 URL），绝不含大模型主观判断。
 
@@ -32,7 +32,7 @@ from pathlib import Path
 
 DATA = Path(__file__).parent / "data" / "bilibili_videos.csv"
 HOT_RATIO = 0.20   # 爆款口径：热度分序前 20%
-MIN_DF = 2         # 词条至少出现在 2 条真实视频里
+MIN_DF = 3         # 词条至少出现在 3 条真实视频里（剔除只出现 2 次的噪声词）
 MAX_DF_RATIO = 0.6 # 词条最多出现在 60% 真实视频里（剔除「阴阳师」之类通用字）
 POWER = 2.0        # 似然比强度
 DAMP = 3.0         # 命中词数衰减，避免概率饱和到 100%
@@ -132,7 +132,7 @@ def report(t: Trainer, title: str, summary: str = ""):
         print("最相似的真实视频（可点原视频核对）：")
         for s, r in sims[:3]:
             print(f"  · 重合度 {s:.0%} [{'爆款' if r['is_hot'] else '非爆款'}] {r['标题'][:44]}")
-    print("数据来源：119 条真实 B 站视频的点赞/评论/收藏，非大模型生成")
+    print(f"数据来源：{len(t.rows)} 条真实 B 站视频的点赞/评论/收藏，非大模型生成")
     print()
 
 
@@ -169,7 +169,7 @@ def score_metrics(like, comment, fav, bounds, metrics):
 
 
 def report_metrics(t: Trainer, like, comment, fav):
-    """给一条真实视频的点赞/评论/收藏，按 119 条真实数据的经验分布算概率与分类。"""
+    """给一条真实视频的点赞/评论/收藏，按全部真实数据的经验分布算概率与分类。"""
     bounds, metrics = load_metric_bounds(t.rows)
     s = score_metrics(like, comment, fav, bounds, metrics)
     real_scores = [score_metrics(float(r["点赞量"]), float(r["评论数"]), float(r["收藏量"]),
@@ -182,7 +182,7 @@ def report_metrics(t: Trainer, like, comment, fav):
     print(f"真实指标：点赞 {like} / 评论 {comment} / 收藏 {fav}")
     print("-" * 66)
     print(f"热度分序（三项归一化求和）：{s:.4f}")
-    print(f"在 119 条真实数据中的经验分位：{pct:.1%}  （{below}/{len(real_scores)} 条真实视频不如它）")
+    print(f"在 {len(real_scores)} 条真实数据中的经验分位：{pct:.1%}  （{below}/{len(real_scores)} 条真实视频不如它）")
     print(f"真实爆款阈值（前 {HOT_RATIO:.0%}）：热度分序 ≥ {hot_cut:.4f}")
     print(f"按真实数据分类：{'爆款' if is_hot else '非爆款'}")
     print("依据：概率=真实样本中低于该热度的比例，纯统计，非大模型生成")
@@ -190,7 +190,7 @@ def report_metrics(t: Trainer, like, comment, fav):
 
 
 def evaluate(rows):
-    """留一法：每条用其余 118 条训练，预测自己，报告真实表现。"""
+    """留一法：每条用其余真实视频训练，预测自己，报告真实表现。"""
     scores, labels = [], []
     for i, r in enumerate(rows):
         train = rows[:i] + rows[i + 1:]
@@ -207,7 +207,7 @@ def evaluate(rows):
     prec = tp / (tp + fp) if tp + fp else 0
     rec = tp / (tp + fn) if tp + fn else 0
     print("=" * 66)
-    print("留一法验证（每条用其余 118 条真实数据训练，预测该条）")
+    print(f"留一法验证（每条用其余 {len(rows)-1} 条真实数据训练，预测该条）")
     print("-" * 66)
     print(f"样本 {len(rows)} 条 | 真实爆款 {sum(labels)} 条 | 判定阈值 {thr:.0%}")
     print(f"准确率 {acc:.1%} | 精确率 {prec:.1%} | 召回率 {rec:.1%} | F1 "
