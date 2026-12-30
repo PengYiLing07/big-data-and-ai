@@ -1,0 +1,227 @@
+# -*- coding: utf-8 -*-
+"""生成 12/31 课堂汇报演示文稿 PPTX"""
+from pathlib import Path
+from pptx import Presentation
+from pptx.util import Inches, Pt, Emu
+from pptx.dml.color import RGBColor
+from pptx.enum.text import PP_ALIGN, MSO_ANCHOR
+
+BASE = Path(r"D:\大数据与人工智能\big-data-and-ai\yinyangshi-news-triage")
+OUT = BASE / "12月31日汇报演示文稿.pptx"
+SHOTS = BASE / "data" / "盲测原始凭证"
+
+NAVY = RGBColor(0x0F, 0x3D, 0x5E)
+BLUE = RGBColor(0x1D, 0x6F, 0xA5)
+DARK = RGBColor(0x1F, 0x29, 0x37)
+GRAY = RGBColor(0x4B, 0x55, 0x63)
+LIGHT = RGBColor(0xF1, 0xF5, 0xF9)
+RED = RGBColor(0xB9, 0x1C, 0x1C)
+GREEN = RGBColor(0x15, 0x80, 0x3D)
+WHITE = RGBColor(0xFF, 0xFF, 0xFF)
+FONT = "Microsoft YaHei"
+
+prs = Presentation()
+prs.slide_width = Inches(13.333)
+prs.slide_height = Inches(7.5)
+SW, SH = prs.slide_width, prs.slide_height
+BLANK = prs.slide_layouts[6]
+
+def add_slide():
+    return prs.slides.add_slide(BLANK)
+
+def rect(s, x, y, w, h, color, line=None):
+    from pptx.enum.shapes import MSO_SHAPE
+    sh = s.shapes.add_shape(MSO_SHAPE.RECTANGLE, x, y, w, h)
+    sh.fill.solid(); sh.fill.fore_color.rgb = color
+    if line is None: sh.line.fill.background()
+    else: sh.line.color.rgb = line
+    sh.shadow.inherit = False
+    return sh
+
+def txt(s, x, y, w, h, text, size=16, bold=False, color=DARK, align=PP_ALIGN.LEFT,
+        anchor=MSO_ANCHOR.TOP, line_spacing=1.25):
+    tb = s.shapes.add_textbox(x, y, w, h)
+    tf = tb.text_frame; tf.word_wrap = True
+    tf.vertical_anchor = anchor
+    tf.margin_left = Pt(2); tf.margin_right = Pt(2)
+    tf.margin_top = Pt(1); tf.margin_bottom = Pt(1)
+    for i, line in enumerate(text.split("\n")):
+        p = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
+        p.text = line; p.alignment = align
+        p.line_spacing = line_spacing
+        for r in p.runs:
+            r.font.name = FONT; r.font.size = Pt(size)
+            r.font.bold = bold; r.font.color.rgb = color
+    return tb
+
+def header(s, title, idx=None):
+    rect(s, 0, 0, SW, Inches(0.95), NAVY)
+    txt(s, Inches(0.55), Inches(0.14), Inches(11.5), Inches(0.7), title, 24, True, WHITE, anchor=MSO_ANCHOR.MIDDLE)
+    if idx:
+        txt(s, Inches(12.2), Inches(0.2), Inches(0.9), Inches(0.5), idx, 12, False, RGBColor(0xC9,0xDD,0xEC), PP_ALIGN.RIGHT)
+    rect(s, 0, Inches(7.25), SW, Inches(0.25), LIGHT)
+
+def bullets(s, x, y, w, h, items, size=14, gap=6):
+    tb = s.shapes.add_textbox(x, y, w, h)
+    tf = tb.text_frame; tf.word_wrap = True
+    for i, it in enumerate(items):
+        p = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
+        if isinstance(it, tuple):
+            head, body = it
+            r = p.add_run(); r.text = "▪ " + head
+            r.font.name=FONT; r.font.size=Pt(size); r.font.bold=True; r.font.color.rgb=NAVY
+            r2 = p.add_run(); r2.text = body
+            r2.font.name=FONT; r2.font.size=Pt(size); r2.font.color.rgb=DARK
+        else:
+            r = p.add_run(); r.text = "▪ " + it
+            r.font.name=FONT; r.font.size=Pt(size); r.font.color.rgb=DARK
+        p.line_spacing = 1.25; p.space_after = Pt(gap)
+    return tb
+
+def table(s, x, y, w, h, data, colw=None, fontsize=12):
+    rows, cols = len(data), len(data[0])
+    gt = s.shapes.add_table(rows, cols, x, y, w, h).table
+    if colw:
+        for j, cw in enumerate(colw): gt.columns[j].width = cw
+    for i, row in enumerate(data):
+        for j, val in enumerate(row):
+            c = gt.cell(i, j)
+            c.text = str(val)
+            c.vertical_anchor = MSO_ANCHOR.MIDDLE
+            c.margin_left = Pt(5); c.margin_right = Pt(5)
+            for p in c.text_frame.paragraphs:
+                p.alignment = PP_ALIGN.CENTER if j > 0 else PP_ALIGN.LEFT
+                for r in p.runs:
+                    r.font.name = FONT; r.font.size = Pt(fontsize)
+                    r.font.bold = (i == 0)
+                    r.font.color.rgb = WHITE if i == 0 else DARK
+            c.fill.solid()
+            c.fill.fore_color.rgb = NAVY if i == 0 else (WHITE if i % 2 else LIGHT)
+    return gt
+
+# ===== 1 封面 =====
+s = add_slide()
+rect(s, 0, 0, SW, SH, NAVY)
+rect(s, 0, Inches(2.5), SW, Inches(0.08), RGBColor(0x38,0x9D,0xD6))
+txt(s, Inches(0.9), Inches(1.35), Inches(11.5), Inches(1.0),
+    "《阴阳师》视频选题潜力初筛分类器", 36, True, WHITE)
+txt(s, Inches(0.9), Inches(2.75), Inches(11.5), Inches(0.8),
+    "基于 391 条真实 B 站数据 · 零目标泄漏 · 可复现 · 知边界", 18, False, RGBColor(0xC9,0xDD,0xEC))
+txt(s, Inches(0.9), Inches(4.1), Inches(11.5), Inches(1.6),
+    "《大数据与人工智能》分类器建模与评测 · 12/31 课堂汇报\n对标岗位：网易游戏新媒体剪辑实习生（广州）　|　单人独立完成\n2026-12-30", 15, False, RGBColor(0xE2,0xEE,0xF7), line_spacing=1.6)
+
+# ===== 2 一句话结论 =====
+s = add_slide(); header(s, "一句话结论与岗位对齐", "01")
+rect(s, Inches(0.55), Inches(1.3), Inches(12.2), Inches(1.25), LIGHT)
+txt(s, Inches(0.8), Inches(1.45), Inches(11.7), Inches(1.0),
+    "输入一个尚未发布的《阴阳师》视频选题，基于 391 条真实视频的点赞/评论/收藏，\n输出它成为爆款的概率 XX% —— 供剪辑实习生初筛选题，最终由编辑人工拍板。",
+    17, True, NAVY, anchor=MSO_ANCHOR.MIDDLE)
+bullets(s, Inches(0.6), Inches(2.85), Inches(12.1), Inches(4.1), [
+    ("对标岗位：", "网易游戏新媒体剪辑实习生（广州），核心职责为短视频脚本与创意视频策划；收窄到《阴阳师》单一游戏。"),
+    ("分析单元：", "一行 = 1 条真实 B 站《阴阳师》视频（选题潜力初筛类），391 条，账号 198 个。"),
+    ("为什么不用大模型猜：", "概率必须来自真实互动数据的统计分类，而不是模型主观编造；老师明确要求「基于已有真实数据」。"),
+    ("产物形态：", "分类器 + 离线互动网页（阴阳师爆款概率分类器.html）+ 可复现评测脚本，不是 agent。"),
+], 14)
+
+# ===== 3 数据卡与零泄漏 =====
+s = add_slide(); header(s, "数据卡与零目标泄漏（现场抽问①）", "02")
+table(s, Inches(0.55), Inches(1.25), Inches(12.2), Inches(3.6), [
+    ["项", "口径", "获取时间点 / 说明"],
+    ["样本", "391 条真实 B 站视频；官号 100(25.6%)+玩家自制 291，同人二创特征标题 109", "合规公开接口采集、脱敏；采集截止 2026-12-30"],
+    ["标签 y", "绝对口径：热度分序前 20% = 78 条爆款(基线 19.9%)；相对口径：同账号历史中位数倍率≥2.0", "点赞+评论+收藏归一化；仅用于打标与核验"],
+    ["特征 X", "标题/简介 2~3 字 n-gram、发布时段、内容形式、账号此前历史热度", "全部发布前可得，预测那一刻真的拿得到"],
+    ["禁用", "播放/点赞/评论/收藏/投币/分享均不入 X", "发布后才产生，入模即目标泄漏"],
+    ["切分", "前 70% 训练(274) / 后 30% 锁死测试(117)；5 折 GroupKFold(按账号)", "种子 20261227，观察窗 7 天剔除 0 条"],
+], [Inches(1.3), Inches(6.2), Inches(4.7)], 11.5)
+rect(s, Inches(0.55), Inches(5.15), Inches(12.2), Inches(1.75), LIGHT)
+txt(s, Inches(0.8), Inches(5.3), Inches(11.7), Inches(1.5),
+    "抽问①预案：指着 DATA_CARD 任一 X 特征列，都能回答「它在视频发布前就已确定」。\n"
+    "例：标题是发布时拟定的；账号此前历史热度只取早于当前条目的作品；发布时段由排期决定。\n"
+    "而点赞/评论/收藏是发布后累积的结果，只用来算热度分序打 y，绝不作输入。", 13, False, NAVY, line_spacing=1.45)
+
+# ===== 4 三档阶梯 =====
+s = add_slide(); header(s, "三档阶梯对照与混淆矩阵（锁死测试集）", "03")
+txt(s, Inches(0.55), Inches(1.15), Inches(12), Inches(0.4),
+    "绝对口径(391条)｜时间切分：训练 274 / 锁死测试 117（正例 36）｜阈值 t=0.30｜种子 20261227", 12, True, BLUE)
+table(s, Inches(0.55), Inches(1.65), Inches(12.2), Inches(2.3), [
+    ["档位", "Precision", "Recall", "Macro-F1", "AUC", "TP/FP/FN/TN"],
+    ["档1 最笨基线(多数类)", "0.0%", "0.0%", "0.409", "0.500", "0/0/36/81"],
+    ["档2 仅上下文", "0.0%", "0.0%", "0.409", "0.612", "0/0/36/81"],
+    ["档3 上下文+文本", "40.5%(30/74)", "83.3%(30/36)", "0.571", "0.768", "30/44/6/37"],
+], [Inches(3.4), Inches(2.0), Inches(2.0), Inches(1.5), Inches(1.3), Inches(2.0)], 11.5)
+bullets(s, Inches(0.6), Inches(4.2), Inches(12.1), Inches(2.9), [
+    ("文本真实增益 +0.162：", "Macro-F1 从 0.409 提升到 0.571，AUC 0.768；5 折 GroupKFold 0.371±0.100，诚实报告波动。"),
+    ("相对口径负结果：", "193 条子集、40 正例，档3 AUC 0.434 / Recall 9.5%——标题难以预测「超出自己账号历史」，如实写。"),
+    ("阈值取舍：", "t=0.30 锁定保 Recall 83.3%(只漏 6 条真爆款)；本版 Macro-F1 最高在 t=0.40(0.739)，按人力取舍。"),
+], 13)
+
+# ===== 5 分组审计 =====
+s = add_slide(); header(s, "分组误差审计与边界清单", "04")
+table(s, Inches(0.55), Inches(1.25), Inches(12.2), Inches(1.9), [
+    ["口径", "子群体", "样本数", "误报率 FP", "漏报率 FN", "Macro-F1"],
+    ["绝对", "官方号 UP_c1f978", "45", "100.0%(20/20)", "8.0%(2/25)", "0.338"],
+    ["绝对", "其他账号(玩家/同人)", "72", "39.3%(24/61)", "36.4%(4/11)", "0.529"],
+], [Inches(1.0), Inches(3.4), Inches(1.2), Inches(2.4), Inches(2.4), Inches(1.8)], 11.5)
+bullets(s, Inches(0.6), Inches(3.4), Inches(12.1), Inches(3.7), [
+    ("系统性偏差：", "官方号常规 CG/式神鉴赏标题命中高频通用词，20/20 全误报，必须编辑人工把关。"),
+    ("均衡重采的动因：", "官号从旧版 45% 压到 25.6%、补入 171 条同人二创/玩家自制，避免单一账号支配指标。"),
+    ("没采到的混杂因素：", "投流预算、封面点击率、热点撞车、视频时长/完播率、剪辑节奏、BGM、评论区舆情。"),
+    ("平台采样偏差：", "仅 B 站单一平台、删帖/限流/扑街帖难采全的幸存者偏差。"),
+    ("人工把关底线：", "新闻公共价值、事实可得性（不把投诉当已证实事实）、伦理底线、是否立项跟进。"),
+], 13)
+
+# ===== 6 盲测 =====
+s = add_slide(); header(s, "20 条纯人工 vs 模型辅助盲测", "05")
+table(s, Inches(0.55), Inches(1.25), Inches(7.3), Inches(1.9), [
+    ["口径", "准确率", "耗时"],
+    ["纯人工独立判断", "60.0%(12/20)", "4.7 秒/条, 93 秒"],
+    ["看模型建议后重判", "80.0%(16/20)", "未单独计时"],
+    ["变化", "+20.0 个百分点", "真值 11/9"],
+], [Inches(2.6), Inches(2.3), Inches(2.4)], 12)
+bullets(s, Inches(0.6), Inches(3.4), Inches(7.2), Inches(3.6), [
+    ("人工纠偏 7 条：", "M02/M04/M06/M08/M14/M16/M20，原本判错、看模型改对。"),
+    ("盲信偏差 3 条：", "M12/M18/M19，原本判对、模型刚过 0.30 阈值跟改而改错。"),
+    ("坚持原判：", "M01(0.3067)、M07(0.3280)，判 0 且真值 0，不属两类。"),
+    ("代价：", "模型补回 7 条漏判，也诱导 3 条临界带盲信改错 → 临界区间必须人工复核。"),
+], 12)
+txt(s, Inches(8.0), Inches(1.25), Inches(4.8), Inches(0.4), "原始凭证（带时间戳截图）", 12, True, BLUE)
+for i, (fn, cap) in enumerate([
+    ("02_步骤一_213735.png", "21:37 步骤一完成"),
+    ("06_步骤二_215216.png", "21:52 步骤二收尾"),
+]):
+    from PIL import Image as PILImage
+    im = PILImage.open(SHOTS / fn); w, h = im.size
+    dh = Inches(2.15); dw = int(dh * w / h)
+    if dw > Inches(4.7): dw = Inches(4.7); dh = int(dw * h / w)
+    s.shapes.add_picture(str(SHOTS / fn), Inches(8.1), Inches(1.75 + i*2.5), width=dw, height=dh)
+    txt(s, Inches(8.1), Inches(3.95 + i*2.5), Inches(4.8), Inches(0.3), cap, 10, False, GRAY)
+
+# ===== 7 现场抽问预案 =====
+s = add_slide(); header(s, "现场抽问三类问题 · 应答预案", "06")
+bullets(s, Inches(0.6), Inches(1.35), Inches(12.1), Inches(5.7), [
+    ("① 指 DATA_CARD 任一特征列：预测那一刻真的拿得到吗？",
+     "\n　　→ 标题/简介、发布时段、内容形式、账号此前历史热度均在发布前已确定；点赞/评论/收藏只算 y，不入 X。"),
+    ("② 指 1 个误报或漏报：模型当时为什么判错？怎么定位？",
+     "\n　　→ 误报例 BV-0245（官方号式神鉴赏）：标题命中「式神鉴赏/CV」高频词，历史热度高但未超爆款阈值，属官方号系统性误报；\n"
+     "　　　漏报例 BV-0037「开局氪3w6」：攻略/氪金题材训练集稀少，未学到稳定词条；用 run_eval.py 的 20 条错因归类表定位。"),
+    ("③ 指某人名下 1 条 PR / 提交：为什么这么改、相比初版否定了什么？",
+     "\n　　→ 单人组：说明均衡重采 PR 把官号从 45% 压到 25.6%、补 171 条同人二创；否定了「只抓官号、绝对播放量前 20% 打标」的初版，\n"
+     "　　　因为分组审计发现官方号 100% 误报支配了全局指标，且跨账号绝对打标会混淆「谁是大号」。"),
+], 14, gap=10)
+
+# ===== 8 复现与提交 =====
+s = add_slide(); header(s, "一键复现与提交清单", "07")
+rect(s, Inches(0.55), Inches(1.25), Inches(12.2), Inches(0.8), LIGHT)
+txt(s, Inches(0.8), Inches(1.35), Inches(11.7), Inches(0.6),
+    "一键复现：python run_eval.py（零第三方依赖，种子 20261227）—— 复算出三档阶梯、混淆矩阵、分组审计与 20 条错因", 14, True, NAVY, anchor=MSO_ANCHOR.MIDDLE)
+bullets(s, Inches(0.6), Inches(2.35), Inches(12.1), Inches(4.6), [
+    ("仓库：", "PengYiLing07/big-data-and-ai（分支 main）；含源码、DATA_CARD.md、MODEL_CARD.md、README.md、脱敏分析表与结果表。"),
+    ("离线演示：", "阴阳师爆款概率分类器.html（391 条口径，可输入任意新选题实时出概率）。"),
+    ("评测与审计报告：", "评测与审计报告.pdf（含阶梯对照、混淆矩阵、分组审计、20 条盲测原始时间戳截图与边界清单）。"),
+    ("盲测凭证：", "盲测判断表_20条_本人填写.xlsx + data/盲测原始凭证/（6 张时间戳截图）+ data/盲测结果统计.txt。"),
+    ("提交包：", "学习通上传 组号_项目简称_分类器建模与评测.zip，文本框填报仓库链接与答辩后修订 PR 链接。"),
+    ("时间节点：", "12/31 08:40–10:20 榆中校区校园实践 2 汇报；2027/1/1 18:00 前合入终版并关闭提交。"),
+], 13.5)
+
+prs.save(str(OUT))
+print("已生成", OUT.name, OUT.stat().st_size, "字节，共", len(prs.slides), "页")
