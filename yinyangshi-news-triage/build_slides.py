@@ -104,11 +104,11 @@ s = add_slide()
 rect(s, 0, 0, SW, SH, NAVY)
 rect(s, 0, Inches(2.5), SW, Inches(0.08), RGBColor(0x38,0x9D,0xD6))
 txt(s, Inches(0.9), Inches(1.35), Inches(11.5), Inches(1.0),
-    "《阴阳师》视频选题潜力初筛分类器", 36, True, WHITE)
+    "网易游戏剪辑实习生·阴阳师选题助手", 34, True, WHITE)
 txt(s, Inches(0.9), Inches(2.75), Inches(11.5), Inches(0.8),
-    "基于 391 条真实 B 站数据 · 零目标泄漏 · 可复现 · 知边界", 18, False, RGBColor(0xC9,0xDD,0xEC))
+    "对标岗位：网易游戏新媒体剪辑实习生（广州）｜基于 391 条真实 B 站视频数据", 18, False, RGBColor(0xC9,0xDD,0xEC))
 txt(s, Inches(0.9), Inches(4.1), Inches(11.5), Inches(1.6),
-    "《大数据与人工智能》分类器建模与评测 · 12/31 课堂汇报\n对标岗位：网易游戏新媒体剪辑实习生（广州）　|　单人独立完成\n2026-12-30", 15, False, RGBColor(0xE2,0xEE,0xF7), line_spacing=1.6)
+    "《大数据与人工智能》分类器建模与评测 · 12/31 课堂汇报\n单人独立完成　|　2026-12-30", 15, False, RGBColor(0xE2,0xEE,0xF7), line_spacing=1.6)
 
 # ===== 2 一句话结论 =====
 s = add_slide(); header(s, "一句话结论与岗位对齐", "01")

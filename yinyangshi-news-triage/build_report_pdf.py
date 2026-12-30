@@ -60,7 +60,7 @@ W = A4[0] - 36*mm
 # ===== 封面 =====
 S += [Spacer(1, 8*mm), Paragraph("《大数据与人工智能》分类器建模与评测", TITLE),
       Paragraph("评测与审计报告", st("t2", 16, True, align=TA_CENTER, color=colors.HexColor("#0f3d5e"), space=4)),
-      Paragraph("选题：《阴阳师》视频选题潜力初筛分类器　|　对标岗位：网易游戏新媒体剪辑实习生（广州）", SUB),
+      Paragraph("项目：网易游戏剪辑实习生·阴阳师选题助手　|　对标岗位：网易游戏新媒体剪辑实习生（广州）", SUB),
       Paragraph("单人独立完成　|　绝对口径 391 条真实 B 站视频　|　2026-12-30", SUB),
       Spacer(1, 5*mm)]
 S += [tbl([
