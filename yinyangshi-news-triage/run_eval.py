@@ -47,7 +47,6 @@ OUT = Path(__file__).parent / "data"
 HOT_RATIO = 0.20          # 绝对口径：热度分序前 20%
 REL_RATIO_THR = 2.0       # 相对口径：同账号此前历史中位数倍率 >= 2.0
 OBSERVE_DAYS = 7          # 稳定观察窗：剔除发布不满 7 天的新内容
-CAPTURE_DATE = datetime.date(2026, 12, 25)
 MIN_DF = 3                # 文本词条最小文档频次
 MAX_DF_RATIO = 0.6
 POWER = 2.0               # 文本似然比强度
@@ -64,6 +63,9 @@ METRICS = ["点赞量", "收藏量", "评论数"]
 def load_rows():
     with DATA.open(encoding="utf-8-sig") as f:
         rows = list(csv.DictReader(f))
+    # 采集截止日取表内最大采集时间，换数据后无需手改
+    global CAPTURE_DATE
+    CAPTURE_DATE = max(datetime.date.fromisoformat(r["采集时间"][:10]) for r in rows)
     for r in rows:
         r["_date"] = datetime.date.fromisoformat(r["发布日期"][:10])
         for m in METRICS + ["播放量", "投币量", "分享数"]:
@@ -344,11 +346,11 @@ def main():
     lines.append(f"相对口径可打标子集：{len(rel)} 条（有同账号更早历史），正例 {sum(r['y_rel'] for r in rel)} 条")
 
     all_ladder, all_audit, all_errs = [], [], []
-    # 口径 A：绝对（全 399 条）
-    l1, a1, e1, sc_abs = run_one_cohort(kept, "y_abs", "绝对口径(399条)", lines)
+    # 口径 A：绝对（全 kept 条）
+    l1, a1, e1, sc_abs = run_one_cohort(kept, "y_abs", f"绝对口径({len(kept)}条)", lines)
     all_ladder += l1; all_audit += a1; all_errs += e1
-    # 口径 B：相对（279 条子集）
-    l2, a2, e2, sc_rel = run_one_cohort(rel, "y_rel", "相对口径(279条)", lines)
+    # 口径 B：相对（有同账号更早历史的子集）
+    l2, a2, e2, sc_rel = run_one_cohort(rel, "y_rel", f"相对口径({len(rel)}条)", lines)
     all_ladder += l2; all_audit += a2; all_errs += e2
 
     # 写三档对照
@@ -395,10 +397,14 @@ def main():
         c = confusion(scores3, labels3, thr)
         lines.append(f"    t={thr:.2f}: Precision={c['prec']:.1%} Recall={c['rec']:.1%} "
                      f"FP={c['fp']}(白做脚本) FN={c['fn']}(漏掉真爆款) Macro-F1={c['macro']:.3f}")
+    thr_stats = {thr: confusion(scores3, labels3, thr) for thr in [0.20, 0.30, 0.40, 0.50]}
+    c30 = thr_stats[0.30]
+    c20, c40 = thr_stats[0.20], thr_stats[0.40]
     lines.append("  岗位取舍：剪辑实习生人力有限，多报=白做一条脚本（FP）、漏报=错失高传播选题（FN）。"
-                 "t=0.30 时 Macro-F1 最高(0.601)且 Precision/Recall 均衡(50.0%/42.9%)，故锁定；"
-                 "若岗位更怕漏报可下调至 t=0.20（Recall=100%、FN=0，但白做脚本增至 50 条），"
-                 "若核实人力紧张则上调至 t=0.40（FP 降至 5、Precision 37.5%）；最终立项须编辑人工拍板。")
+                 f"t={THRESHOLD:.2f} 为锁定阈值（本数据集 Precision={c30['prec']:.1%}、Recall={c30['rec']:.1%}、"
+                 f"Macro-F1={c30['macro']:.3f}）；若岗位更怕漏报可下调至 t=0.20（Recall={c20['rec']:.1%}、"
+                 f"FN={c20['fn']}，但白做脚本增至 {c20['fp']} 条），若核实人力紧张则上调至 t=0.40"
+                 f"（FP 降至 {c40['fp']}、Precision={c40['prec']:.1%}）；最终立项须编辑人工拍板。")
 
     txt = "\n".join(lines) + "\n"
     (OUT / "评测结果_混淆矩阵与指标.txt").write_text(txt, encoding="utf-8")
