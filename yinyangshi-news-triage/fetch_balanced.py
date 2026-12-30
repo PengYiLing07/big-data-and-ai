@@ -23,7 +23,7 @@ OFFICIAL_NAME = "网易阴阳师手游"
 TARGET_TOTAL = 400
 OFFICIAL_KEEP = 100                # 约 1/4
 OLD_FAN_KEEP = 120                 # 旧表非官号均匀保留
-NEW_FAN_KEEP = TARGET_TOTAL - OFFICIAL_KEEP - OLD_FAN_KEEP  # 180 条新同人二创
+NEW_FAN_KEEP = TARGET_TOTAL - OFFICIAL_KEEP - OLD_FAN_KEEP  # 171 条新同人二创（391-100-120）
 
 # 同人二创 / 玩家自制关键词
 FAN_KWS = [

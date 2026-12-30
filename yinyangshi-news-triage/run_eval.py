@@ -13,7 +13,7 @@
   y（发布后结果，严禁入 X）= 点赞 / 评论 / 收藏（仅用于打标与核验）
 
 两套标签口径并列报告：
-  A. 绝对口径（沿用已确认的 400 条主表）：热度分序（三项归一化求和）前 20% = 80 条
+  A. 绝对口径（391 条均衡主表）：热度分序（三项归一化求和）前 20% = 78 条（阈值 0.2359）
   B. 相对口径（新增，回应「相对同账号此前历史中位数倍率」）：
      同账号此前历史中位数倍率 >= 2.0，仅对有同账号更早历史的子集打标
 
@@ -244,7 +244,7 @@ def group_kfold(rows, k=5):
     for i, g in enumerate(groups):
         folds[i % k].append(g)
     gmap = {g: i % k for i, g in enumerate(groups)}
-    # 大账号（180 条）单独均衡：按账号分折即可，官方号落单折
+    # 官方号（100 条）单独均衡：按账号分折即可，官方号落单折
     for fi in range(k):
         gset = set(folds[fi])
         te = [r for r in rows if r["UP主代号"] in gset]
@@ -375,19 +375,33 @@ def main():
     lines.append(f"\n  错因归类已导出 20 条 → data/评测结果_20条错因归类.csv")
 
     # 盲测包：从绝对口径锁死测试集抽 20 条匿名样本（不含标签与模型概率）
+    # 保护：若该文件已含本人填写的答案（「人工独立判断」非空），跳过覆盖，防止一键复现冲掉盲测原始记录
     _, te_abs = time_split(kept)
     rnd = random.Random(SEED)
     pick = rnd.sample(te_abs, min(20, len(te_abs)))
-    with (OUT / "盲测包_20条匿名样本.csv").open("w", encoding="utf-8-sig", newline="") as f:
-        w = csv.writer(f)
-        w.writerow(["匿名编号", "标题", "简介(前80字)", "账号此前历史档", "发布季度",
-                    "人工独立判断(1爆/0非)", "耗时(秒)", "看模型建议后重判(1/0)", "盲信偏差或纠偏说明"])
-        for i, r in enumerate(pick, 1):
-            f0 = context_feats(r, 1.0)
-            w.writerow([f"M{i:02d}", r["标题"], r.get("简介", "")[:80],
-                        "有历史" if r["_hist_med"] else "无历史", f"Q{(r['_date'].month-1)//3+1}",
-                        "", "", "", ""])
-    lines.append(f"  盲测包已导出 {len(pick)} 条匿名样本 → data/盲测包_20条匿名样本.csv（不含标签与概率，供纯人工独立判断）")
+    blind_path = OUT / "盲测包_20条匿名样本.csv"
+    already_filled = False
+    if blind_path.exists():
+        try:
+            with blind_path.open(encoding="utf-8-sig", newline="") as f:
+                for row in csv.DictReader(f):
+                    if (row.get("人工独立判断(1爆/0非)") or "").strip():
+                        already_filled = True
+                        break
+        except Exception:
+            already_filled = False
+    if already_filled:
+        lines.append("  盲测包_20条匿名样本.csv 已含本人填写答案 → 跳过覆盖（保护盲测原始记录）")
+    else:
+        with blind_path.open("w", encoding="utf-8-sig", newline="") as f:
+            w = csv.writer(f)
+            w.writerow(["匿名编号", "标题", "简介(前80字)", "账号此前历史档", "发布季度",
+                        "人工独立判断(1爆/0非)", "耗时(秒)", "看模型建议后重判(1/0)", "盲信偏差或纠偏说明"])
+            for i, r in enumerate(pick, 1):
+                w.writerow([f"M{i:02d}", r["标题"], r.get("简介", "")[:80],
+                            "有历史" if r["_hist_med"] else "无历史", f"Q{(r['_date'].month-1)//3+1}",
+                            "", "", "", ""])
+        lines.append(f"  盲测包已导出 {len(pick)} 条匿名样本 → data/盲测包_20条匿名样本.csv（不含标签与概率，供纯人工独立判断）")
 
     # 阈值代价表（绝对口径档3）
     scores3, _ = sc_abs[3]
