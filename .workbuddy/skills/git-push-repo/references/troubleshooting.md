@@ -148,7 +148,7 @@ git fetch origin        # 复核：值应保持不变，status 不再 ahead
 
 1. **blob 必须取 git 对象内容，不能读工作区文件**。Windows `core.autocrlf=true` 下工作区是 CRLF、对象库是 LF，直接 `open(path,'rb').read()` 会导致远端 tree 与本地 tree 的 SHA 不同（全部文本文件 diff 变全行改动）。正确做法：`git cat-file blob HEAD:<path>` 取字节。
 2. **API 生成的 commit SHA 与本地不同**：GitHub 会把 commit message 的尾换行去掉、作者时区按传入的 `date` 保留（传 `%aI` 这种 `+08:00` 形式，存储为 `+0800`）。想让本地与远端**完全同 SHA**：用 `git hash-object -t commit -w --stdin` 按「tree/parent/author/committer（epoch +0800）/空行/message 不带尾换行」重建对象，再 `update-ref refs/heads/main <sha>`。脚本里已封装并断言 `== API 返回值`。
-3. **推完后 `git status` 报 `ahead N`**：又是第九节的 packed-refs 陈旧条目问题，按第九节处置（`update-ref` 后 `pack-refs --all`；若无效则手工 `mkdir -p .git/refs/remotes/origin && printf "<sha>\n" > .git/refs/remotes/origin/main && git pack-refs --all`）。
+3. **推完后 `git status` 报 `ahead N`**：又是第九节的 packed-refs 陈旧条目问题，按第九节处置（`update-ref` 后 `pack-refs --all`；若无效则手工 `mkdir -p .git/refs/remotes/origin && printf "<sha>\n" > .git/refs/remotes/origin/main && git pack-refs --all`）。**2026-12-31 实测更狠的一条**：`git update-ref refs/remotes/origin/main <sha>`（甚至 `git -C <repo>` 形式）会**静默成功但值不变**，命令返回 0、无报错，`rev-parse` 读回还是旧值——所以别信返回码，改完必须 `git rev-parse refs/remotes/origin/main` 读回核对；最稳的是直接用 Python 写松散引用文件 `.git/refs/remotes/origin/main`（内容 `<sha>\n`）再 `git pack-refs --all`。已封装成 `<工作区>/.workbuddy/tmp/sync_refs_api.py`（从 API 取远端 main → 穷举「message 尾换行 × author/committer 时区」重建同 SHA 对象 → 写 heads/main 与 remotes/origin/main 松散引用 → pack-refs → 打印 status 首行），API 推完跑一次即可，无需再手搓。
 4. **`PATCH /git/refs/heads/main` 的 `force`**：fast-forward（父提交就是远端当前 tip）必须传 `force:false`；只有纠正自己刚推错且确认远端 tip 仍是自己那次提交时才可用 `force:true`，并在汇报里向用户说明。
 
 **核对**：`GET /repos/<owner>/<repo>/commits/main` 看 `sha` 与 `files[]`；`GET /contents/<path>?ref=main` 确认新目录/文件真到了远端。
