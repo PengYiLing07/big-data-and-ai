@@ -7,6 +7,7 @@ out = base / "单人组_剪辑实习生选题助手_分类器建模与评测.zip
 
 root_files = [
     "网址与出处清单.md", "岗位与出处.md", "提交指引.md",
+    "答辩后修订说明.md", "自我复查与取舍记录.md",
     "DATA_CARD.md", "MODEL_CARD.md", "README.md",
     "爆款概率分类器.py", "run_eval.py", "build_ui.py", "ui_template.html", "阴阳师爆款概率分类器.html",
     "爆款预测标注规范.md", "爆款预测prompt.txt",
