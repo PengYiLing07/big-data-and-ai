@@ -56,10 +56,12 @@ def txt(s, x, y, w, h, text, size=16, bold=False, color=DARK, align=PP_ALIGN.LEF
 
 def header(s, title, idx=None):
     rect(s, 0, 0, SW, Inches(0.95), NAVY)
-    txt(s, Inches(0.55), Inches(0.14), Inches(11.5), Inches(0.7), title, 24, True, WHITE, anchor=MSO_ANCHOR.MIDDLE)
+    txt(s, Inches(0.55), Inches(0.14), Inches(11.2), Inches(0.7), title, 24, True, WHITE, anchor=MSO_ANCHOR.MIDDLE)
     if idx:
-        txt(s, Inches(12.2), Inches(0.2), Inches(0.9), Inches(0.5), idx, 12, False, RGBColor(0xC9,0xDD,0xEC), PP_ALIGN.RIGHT)
-    rect(s, 0, Inches(7.25), SW, Inches(0.25), LIGHT)
+        txt(s, Inches(11.85), Inches(0.2), Inches(1.05), Inches(0.5), idx, 12, True, RGBColor(0xC9,0xDD,0xEC), PP_ALIGN.RIGHT)
+    rect(s, 0, Inches(7.2), SW, Inches(0.3), LIGHT)
+    txt(s, Inches(0.55), Inches(7.18), Inches(9.5), Inches(0.32),
+        "《阴阳师》选题助手 · 网易游戏新媒体剪辑实习生（广州）· 12/31 课堂汇报", 8, False, GRAY, anchor=MSO_ANCHOR.MIDDLE)
 
 def bullets(s, x, y, w, h, items, size=14, gap=6):
     tb = s.shapes.add_textbox(x, y, w, h)
@@ -109,6 +111,8 @@ txt(s, Inches(0.9), Inches(2.75), Inches(11.5), Inches(0.8),
     "对标岗位：网易游戏新媒体剪辑实习生（广州）｜基于 391 条真实 B 站视频数据", 18, False, RGBColor(0xC9,0xDD,0xEC))
 txt(s, Inches(0.9), Inches(4.1), Inches(11.5), Inches(1.6),
     "《大数据与人工智能》分类器建模与评测 · 12/31 课堂汇报\n单人独立完成　|　2026-12-30", 15, False, RGBColor(0xE2,0xEE,0xF7), line_spacing=1.6)
+txt(s, Inches(0.9), Inches(5.75), Inches(11.5), Inches(0.6),
+    "可交互在线演示（扫码/点开即用）：https://pengyiling07.github.io/big-data-and-ai/", 14, True, RGBColor(0x9A,0xD8,0xFF))
 
 # ===== 2 一句话结论 =====
 s = add_slide(); header(s, "一句话结论与岗位对齐", "01")
@@ -120,7 +124,7 @@ bullets(s, Inches(0.6), Inches(2.85), Inches(12.1), Inches(4.1), [
     ("对标岗位：", "网易游戏新媒体剪辑实习生（广州），核心职责为短视频脚本与创意视频策划；收窄到《阴阳师》单一游戏。"),
     ("分析单元：", "一行 = 1 条真实 B 站《阴阳师》视频（选题潜力初筛类），391 条，账号 198 个。"),
     ("为什么不用大模型猜：", "概率必须来自真实互动数据的统计分类，而不是模型主观编造；老师明确要求「基于已有真实数据」。"),
-    ("产物形态：", "分类器 + 离线互动网页（阴阳师爆款概率分类器.html）+ 可复现评测脚本，不是 agent。"),
+    ("产物形态：", "分类器 + 在线互动网页（扫码即用）+ 可复现评测脚本，不是 agent。"),
 ], 14)
 
 # ===== 3 数据卡与零泄漏 =====
@@ -155,8 +159,31 @@ bullets(s, Inches(0.6), Inches(4.2), Inches(12.1), Inches(2.9), [
     ("阈值取舍：", "t=0.30 锁定保 Recall 83.3%(只漏 6 条真爆款)；本版 Macro-F1 最高在 t=0.40(0.739)，按人力取舍。"),
 ], 13)
 
-# ===== 5 分组审计 =====
-s = add_slide(); header(s, "分组误差审计与边界清单", "04")
+# ===== 5 在线演示（分类器网页） =====
+s = add_slide(); header(s, "可交互演示：分类器网页（扫码即用）", "04")
+SHOT = BASE / "在线演示页面截图.png"
+QR = BASE / "在线演示二维码.png"
+pw = Inches(6.45); ph = int(pw * 1770 / 2040)
+rect(s, Inches(0.45), Inches(1.1), pw + Inches(0.14), ph + Inches(0.14), RGBColor(0xD8,0xE0,0xE8))
+s.shapes.add_picture(str(SHOT), Inches(0.52), Inches(1.17), width=pw, height=ph)
+# 右侧二维码与链接
+rect(s, Inches(7.35), Inches(1.25), Inches(2.3), Inches(2.3), WHITE, RGBColor(0xC9,0xD5,0xE0))
+s.shapes.add_picture(str(QR), Inches(7.44), Inches(1.34), width=Inches(2.12), height=Inches(2.12))
+txt(s, Inches(9.9), Inches(1.26), Inches(3.0), Inches(0.32), "扫码即开 · 手机电脑都能用", 11.5, True, NAVY)
+txt(s, Inches(9.9), Inches(1.6), Inches(3.05), Inches(0.8),
+    "https://pengyiling07.github.io/\nbig-data-and-ai/", 11, True, BLUE, line_spacing=1.15)
+txt(s, Inches(9.9), Inches(2.5), Inches(3.05), Inches(0.9),
+    "永久链接（GitHub Pages 托管），不依赖任何短链服务或临时沙箱，不会过期；二维码同时印在报告封面与仓库 网址与出处清单。", 9.5, False, GRAY, line_spacing=1.25)
+bullets(s, Inches(7.3), Inches(3.8), Inches(5.5), Inches(2.7), [
+    ("能做什么：", "输入一个还没发布的新选题 / 脚本想法，实时输出它成为爆款的概率，并列出命中的可追溯词条与最相似的真实历史视频。"),
+    ("示例：", "输入「打算做一期新式神 CG 混剪，请知名声优配音」→ 65.4%（偏向爆款），下方可展开命中词条「神 cg」与真实样本依据。"),
+    ("口径一致：", "线上页面与 run_eval.py 用同一套 391 条真实视频拟合权重（种子 20261227）；输入只在浏览器本地计算，不上传任何文字。"),
+], 12, gap=9)
+txt(s, Inches(7.3), Inches(6.4), Inches(5.5), Inches(0.55),
+    "页面源码在仓库 gh-pages 分支；离线单文件 HTML 同存 yinyangshi-news-triage/，断网也能演示。", 10, False, GRAY)
+
+# ===== 6 分组审计 =====
+s = add_slide(); header(s, "分组误差审计与边界清单", "05")
 table(s, Inches(0.55), Inches(1.25), Inches(12.2), Inches(1.9), [
     ["口径", "子群体", "样本数", "误报率 FP", "漏报率 FN", "Macro-F1"],
     ["绝对", "官方号 UP_c1f978", "45", "100.0%(20/20)", "8.0%(2/25)", "0.338"],
@@ -170,8 +197,8 @@ bullets(s, Inches(0.6), Inches(3.4), Inches(12.1), Inches(3.7), [
     ("人工把关底线：", "新闻公共价值、事实可得性（不把投诉当已证实事实）、伦理底线、是否立项跟进。"),
 ], 13)
 
-# ===== 6 盲测 =====
-s = add_slide(); header(s, "20 条纯人工 vs 模型辅助盲测", "05")
+# ===== 7 盲测 =====
+s = add_slide(); header(s, "20 条纯人工 vs 模型辅助盲测", "06")
 table(s, Inches(0.55), Inches(1.25), Inches(7.3), Inches(1.9), [
     ["口径", "准确率", "耗时"],
     ["纯人工独立判断", "60.0%(12/20)", "4.7 秒/条, 93 秒"],
@@ -196,8 +223,8 @@ for i, (fn, cap) in enumerate([
     s.shapes.add_picture(str(SHOTS / fn), Inches(8.1), Inches(1.75 + i*2.5), width=dw, height=dh)
     txt(s, Inches(8.1), Inches(3.95 + i*2.5), Inches(4.8), Inches(0.3), cap, 10, False, GRAY)
 
-# ===== 7 现场抽问预案 =====
-s = add_slide(); header(s, "现场抽问三类问题 · 应答预案", "06")
+# ===== 8 现场抽问预案 =====
+s = add_slide(); header(s, "现场抽问三类问题 · 应答预案", "07")
 bullets(s, Inches(0.6), Inches(1.35), Inches(12.1), Inches(5.7), [
     ("① 指 DATA_CARD 任一特征列：预测那一刻真的拿得到吗？",
      "\n　　→ 标题/简介、发布时段、内容形式、账号此前历史热度均在发布前已确定；点赞/评论/收藏只算 y，不入 X。"),
@@ -209,14 +236,14 @@ bullets(s, Inches(0.6), Inches(1.35), Inches(12.1), Inches(5.7), [
      "　　　因为分组审计发现官方号 100% 误报支配了全局指标，且跨账号绝对打标会混淆「谁是大号」。"),
 ], 14, gap=10)
 
-# ===== 8 复现与提交 =====
-s = add_slide(); header(s, "一键复现与提交清单", "07")
+# ===== 9 复现与提交 =====
+s = add_slide(); header(s, "一键复现与提交清单", "08")
 rect(s, Inches(0.55), Inches(1.25), Inches(12.2), Inches(0.8), LIGHT)
 txt(s, Inches(0.8), Inches(1.35), Inches(11.7), Inches(0.6),
     "一键复现：python run_eval.py（零第三方依赖，种子 20261227）—— 复算出三档阶梯、混淆矩阵、分组审计与 20 条错因", 14, True, NAVY, anchor=MSO_ANCHOR.MIDDLE)
 bullets(s, Inches(0.6), Inches(2.35), Inches(12.1), Inches(4.6), [
     ("仓库：", "PengYiLing07/big-data-and-ai（分支 main）；含源码、DATA_CARD.md、MODEL_CARD.md、README.md、脱敏分析表与结果表。"),
-    ("离线演示：", "阴阳师爆款概率分类器.html（391 条口径，可输入任意新选题实时出概率）。"),
+    ("在线演示：", "https://pengyiling07.github.io/big-data-and-ai/（GitHub Pages 永久链接，扫码即用；离线单文件 HTML 同存仓库）。"),
     ("评测与审计报告：", "评测与审计报告.pdf（含阶梯对照、混淆矩阵、分组审计、20 条盲测原始时间戳截图与边界清单）。"),
     ("盲测凭证：", "盲测判断表_20条_本人填写.xlsx + data/盲测原始凭证/（6 张时间戳截图）+ data/盲测结果统计.txt。"),
     ("提交包：", "学习通上传 组号_项目简称_分类器建模与评测.zip，文本框填报仓库链接与答辩后修订 PR 链接。"),
