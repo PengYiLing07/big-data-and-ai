@@ -31,12 +31,25 @@ data_files = [
     "data/盲测原始凭证/05_步骤二_214811.png", "data/盲测原始凭证/06_步骤二_215216.png",
 ]
 
-miss = [f for f in root_files + data_files if not (base / f).exists()]
+dt_files = [
+    "数据测验表/00_说明.md",
+    "数据测验表/01_考卷_给AI作答.csv",
+    "数据测验表/02_我的答案_密封.csv",
+    "数据测验表/03_AI作答_分类器.csv",
+    "数据测验表/04_AI答题程序.py",
+    "数据测验表/05_判卷程序.py",
+    "数据测验表/06_逐条判卷表.csv",
+    "数据测验表/07_最终准确率汇总.csv",
+    "数据测验表/08_测验报告.txt",
+    "数据测验表/数据测验表_最终结果.docx",
+]
+
+miss = [f for f in root_files + data_files + dt_files if not (base / f).exists()]
 assert not miss, f"缺失文件: {miss}"
 with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
-    for f in root_files + data_files:
+    for f in root_files + data_files + dt_files:
         z.write(f, "yinyangshi-news-triage/" + f)
-print("已打包", out.name, out.stat().st_size, "字节,", len(root_files) + len(data_files), "个文件")
+print("已打包", out.name, out.stat().st_size, "字节,", len(root_files) + len(data_files) + len(dt_files), "个文件")
 with zipfile.ZipFile(out) as z:
     assert z.testzip() is None, "zip 完整性失败"
     print("zip 完整性 OK")
