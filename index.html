@@ -24,7 +24,7 @@ code{background:#000;border:1px solid var(--line);border-radius:4px;padding:1px 
 <div class="bar">
 <h1>《阴阳师》视频爆款概率分类器 · 在线演示</h1>
 <div class="mut">课程作业《大数据与人工智能》· 分类器建模与评测　|　对标岗位：网易游戏新媒体剪辑实习生（广州）· 短视频脚本与创意策划　|　单人独立完成</div>
-<div class="tag">391 条真实 B 站视频</div><div class="tag">浏览器本地计算</div><div class="tag">不上传你的输入</div>
+<div class="tag">156 条 1:1 平衡真实样本（底表 391 条）</div><div class="tag">浏览器本地计算</div><div class="tag">不上传你的输入</div>
 </div>
 
 <h2>一、在线工具（点开即用）</h2>
@@ -32,11 +32,11 @@ code{background:#000;border:1px solid var(--line);border-radius:4px;padding:1px 
 <p style="margin:0 0 4px;font-size:20px"><b>《阴阳师》视频爆款概率分类器</b>　<span class="mut">选题潜力初筛 · 主线</span></p>
 <div class="mut">输入一个还没发布的新选题 / 脚本想法，输出它成为爆款的概率，并列出它命中了哪些可追溯的词条与最相似的真实历史视频。</div>
 <div class="kpi">
-<div><b>391</b><span>条真实 B 站《阴阳师》视频</span></div>
-<div><b>78</b><span>条爆款（热度分序前 20%，基线 19.9%）</span></div>
-<div><b>0.571</b><span>Macro-F1（锁死测试集 117 条）</span></div>
-<div><b>0.768</b><span>AUC</span></div>
-<div><b>83.3%</b><span>Recall（阈值 0.30）</span></div>
+<div><b>156</b><span>条 1:1 平衡样本（78 爆 + 78 非）</span></div>
+<div><b>50.0%</b><span>全样本基线（1:1 平衡后）</span></div>
+<div><b>53.2%</b><span>留一法准确率（AUC 0.659）</span></div>
+<div><b>87.5%</b><span>Recall（锁死测试 31 条，t=0.50）</span></div>
+<div><b>0.483</b><span>Macro-F1（锁死测试 31 条）</span></div>
 </div>
 <a class="go" href="hot.html">打开爆款概率分类器 →</a>
 </div>
@@ -46,8 +46,8 @@ code{background:#000;border:1px solid var(--line);border-radius:4px;padding:1px 
 <ul>
 <li><b>只做初筛，最终由编辑人工拍板。</b>概率高低只是「先做哪条」的排序参考，不是立项或删稿的依据。</li>
 <li><b>预测不等于因果。</b>「命中某词条」是历史数据里的统计关联，不能读成「标题加上这个词就会爆」。</li>
-<li><b>误差代价不对称。</b>多报 = 白做一条脚本；漏报 = 错失高传播选题。本版阈值锁在 0.30，优先保 Recall（36 条真爆款只漏 6 条），代价是 44 条误报需人工初筛。</li>
-<li><b>明显的短板。</b>官方号常规 CG / 式神鉴赏标题在测试集 20/20 全误报；样本只来自 B 站单一平台，存在幸存者偏差；封面、BGM、投流预算均未入模；相对口径（同账号历史中位数倍率）AUC 0.434 是诚实负结果。</li>
+<li><b>误差代价不对称。</b>多报 = 白做一条脚本；漏报 = 错失高传播选题。本版阈值锁在 0.50（平衡样本基率 50%），优先保 Recall（锁死测试 16 条真爆款只漏 2 条），代价是 12 条误报需人工初筛。</li>
+<li><b>明显的短板。</b>官方号常规 CG / 式神鉴赏标题在锁死测试 7/7 全误报（与旧 391 口径 20/20 一致）；锁死测试仅 31 条（正例 16），单次切分波动大——档3 AUC 0.458 低于 0.5，留一法（156 条全量）AUC 0.659，两个数都如实写；样本只来自 B 站单一平台，存在幸存者偏差；封面、BGM、投流预算均未入模；相对口径样本过小不作结论（旧 391 口径 AUC 0.434 的诚实负结果留档 data/旧391口径/）。</li>
 <li><b>页面输入只在你的浏览器里计算</b>，不会发给服务器；刷新即清空。</li>
 </ul>
 </div>
@@ -55,8 +55,8 @@ code{background:#000;border:1px solid var(--line);border-radius:4px;padding:1px 
 <h2>三、数据从哪来（合规与脱敏）</h2>
 <div class="panel">
 <ul>
-<li><b>来源：</b>B 站公开搜索接口，2026-12-25 至 12-30 采集；均衡重采后官号 100 条（25.6%）+ 玩家自制 291 条（含同人二创 109 条），覆盖 198 个账号。</li>
-<li><b>标签与口径：</b>「爆款」= 点赞+评论+收藏归一化后的热度分序前 20%（78 / 391）；互动数据只用来打标签，绝不进入模型输入。</li>
+<li><b>来源：</b>B 站公开搜索接口，2026-12-25 至 12-30 采集；底表 391 条（均衡重采后官号 100 条 25.6% + 玩家自制 291 条，覆盖 198 个账号）；2026-12-31 起建模主表按老师要求改为 1:1 平衡 156 条（78 爆全保留 + 非爆款 313 条中随机抽 78 条，种子 20261231）。</li>
+<li><b>标签与口径：</b>「爆款」= 点赞+评论+收藏归一化后的热度分序前 20%（78 / 391；156 平衡表直接沿用该标签列，平衡后基线 50.0%）；互动数据只用来打标签，绝不进入模型输入。</li>
 <li><b>脱敏：</b>账号代号、链接等已脱敏，公开仓库只放脱敏表，不含任何个人联系方式或 Cookie。</li>
 <li><b>可追溯：</b>每条样本保留 bvid，可逐条回连原视频核对。</li>
 </ul>
@@ -66,7 +66,7 @@ code{background:#000;border:1px solid var(--line);border-radius:4px;padding:1px 
 <div class="panel">
 <ul>
 <li>仓库：<a href="https://github.com/PengYiLing07/big-data-and-ai/tree/main/yinyangshi-news-triage" target="_blank" rel="noopener">github.com/PengYiLing07/big-data-and-ai · yinyangshi-news-triage</a>（源码、DATA_CARD.md、MODEL_CARD.md、README.md、评测与审计报告 PDF、脱敏分析表与结果表）</li>
-<li>一键复现：<code>python run_eval.py</code>（零第三方依赖，种子 20261227）——复算三档阶梯对照、混淆矩阵、分组审计与 20 条错因归类。</li>
+<li>一键复现：<code>python run_eval.py</code>（零第三方依赖，默认 156 条 1:1 平衡表，种子 20261231）——复算三档阶梯对照、混淆矩阵、分组审计与错因归类；<code>python 爆款概率分类器.py --eval</code> 复算留一法指标；<code>python run_eval.py --legacy</code> 复现旧 391 条口径。</li>
 <li>本页由 GitHub Pages 静态托管（仓库 gh-pages 分支），链接长期有效、不会过期；返回作品集：<a href="https://pengyiling07.github.io/">pengyiling07.github.io</a></li>
 </ul>
 </div>
