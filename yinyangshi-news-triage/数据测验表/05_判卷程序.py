@@ -159,9 +159,9 @@ def main():
         t, a, b, y = truth[mid], m1[mid], m2[mid], ai_y[mid]
         wrongs = [nm for nm, v in (("第1轮", a), ("第2轮", b), ("AI", y)) if v != t]
         if not wrongs:
-            tag = "三方全对"
+            tag = "无（三方全对）"
         else:
-            tag = "判错：" + "、".join(wrongs)
+            tag = "、".join(wrongs)
         item_rows.append({
             "题号": mid,
             "标题": r["标题"],
@@ -177,7 +177,7 @@ def main():
             "AI对真值": "对" if y == t else "错",
             "AI与第1轮一致": "是" if y == a else "否",
             "AI与第2轮一致": "是" if y == b else "否",
-            "判卷标注": tag,
+            "答错方（对真值）": tag,
         })
     with OUT_ITEM.open("w", encoding="utf-8-sig", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(item_rows[0].keys()))
@@ -235,10 +235,10 @@ def main():
     L.append("【二、我的答案 vs 真实数据真值】")
     L.append(f"  第1轮（纯人工盲判，17:15–17:25，未看模型分数）：判爆 {sum(M1)} 条 → 对真值 {r1_ok}/{n} = {pct(r1_ok/n)}")
     L.append(f"    TP={r1_tp} FP={r1_fp} FN={r1_fn} TN={r1_tn}")
-    L.append(f"    判错：{ids_where(lambda i: m1[i] != truth[i])}")
+    L.append(f"    与真值不符的题：{ids_where(lambda i: m1[i] != truth[i])}")
     L.append(f"  第2轮（看模型分数后重判，17:33–17:44）：判爆 {sum(M2)} 条 → 对真值 {r2_ok}/{n} = {pct(r2_ok/n)}")
     L.append(f"    TP={r2_tp} FP={r2_fp} FN={r2_fn} TN={r2_tn}")
-    L.append(f"    判错：{ids_where(lambda i: m2[i] != truth[i])}")
+    L.append(f"    与真值不符的题：{ids_where(lambda i: m2[i] != truth[i])}")
     L.append(f"  改判 {len(flips)} 条：{'、'.join(f'{i}({m1[i]}→{m2[i]})' for i in flips) if flips else '无'}")
     L.append(f"    改对 {len(flip_ok)} 条：{'、'.join(flip_ok) or '无'}；改错 {len(flip_bad)} 条：{'、'.join(flip_bad) or '无'}")
     L.append("")

@@ -1,42 +1,36 @@
-"""按老师命名规范打包最终提交 zip（可复现）。"""
+"""按老师命名规范打包最终提交 zip（可复现）。
+
+口径（2026-12-31 精简）：只打“老师要求递交的三项 + 数据测验表 + 数据表 + 演示素材”，
+其余开发脚手架（build_*.py、ui_template.html、旧 391 盲测留档、A 线评论表、旧版截图等）
+全部留在 GitHub 仓库，不入包。数据表/ 与 data/ 下的数据文件不做任何改动。
+"""
 import zipfile
 from pathlib import Path
 
 base = Path(".")
 out = base / "单人组_剪辑实习生选题助手_分类器建模与评测.zip"
 
+# 根目录：卡片 + 源码（主线）+ 报告 + PPT + 演示素材
 root_files = [
-    "网址与出处清单.md", "岗位与出处.md", "提交指引.md",
+    "README.md", "DATA_CARD.md", "MODEL_CARD.md", "网址与出处清单.md",
     "答辩后修订说明.md", "自我复查与取舍记录.md",
-    "DATA_CARD.md", "MODEL_CARD.md", "README.md",
-    "爆款概率分类器.py", "run_eval.py", "build_ui.py", "ui_template.html", "阴阳师爆款概率分类器.html",
-    "爆款预测标注规范.md", "爆款预测prompt.txt",
-    "抽检工具.py", "盲测算分.py", "盲测操作指引.md", "build_blind_excel.py",
+    "爆款概率分类器.py", "run_eval.py", "抽检工具.py", "阴阳师爆款概率分类器.html",
     "评测与审计报告.pdf", "12月31日汇报演示文稿.pptx",
-    "网易游戏新媒体剪辑实习生_作业准备说明.docx",
-    "build_report_pdf.py", "build_slides.py", "build_test_docx.py",
-    "build_balance156.py", "build_blind_pack_1to1.py",
-    "在线演示二维码.png", "在线演示二维码.svg", "在线演示页面截图.png",
-    "在线演示运行效果.gif", "运行效果_示例1_77.9.png", "运行效果_示例3_48.4.png",
+    "在线演示二维码.png", "在线演示运行效果.gif",
 ]
+
+# data/：主表 + 评测结果 + 抽检 + 判卷所需真值/卷面分数 + 旧 391 口径留档（报告引用的 4 个小文本）
 data_files = [
     "data/bilibili_videos.csv", "data/bilibili_videos_balance156.csv",
-    "data/盲测包_20条_1比1匿名样本.csv", "data/盲测包_20条_1比1_模型分数_第1轮后再看.csv", "data/盲测包_20条_1比1_真值密钥.csv",
-    "data/爆款预测标注样本_模板.csv", "data/爆款预测标注样本_32条.csv",
-    "data/标注结果_多平台350条.csv",
+    "data/评测结果_三档对照.csv", "data/评测结果_分组审计.csv",
+    "data/评测结果_20条错因归类.csv", "data/评测结果_混淆矩阵与指标.txt",
     "data/抽检核实表_A线.csv", "data/抽检核实表_B线.csv", "data/抽检核实说明.txt",
-    "data/评测结果_三档对照.csv", "data/评测结果_分组审计.csv", "data/评测结果_20条错因归类.csv",
-    "data/评测结果_混淆矩阵与指标.txt",
-    "data/盲测包_20条匿名样本.csv", "data/盲测包_模型建议对照_步骤一完成后再打开.csv",
-    "data/盲测判断表_20条_本人填写.xlsx", "data/盲测判断表_20条_含本人结果.csv", "data/盲测结果统计.txt", "data/盲测步骤一_原始凭证_20261230.txt",
-    "data/盲测原始凭证/凭证说明.txt",
-    "data/盲测原始凭证/01_步骤一_213417.png", "data/盲测原始凭证/02_步骤一_213735.png",
-    "data/盲测原始凭证/03_步骤二_214500.png", "data/盲测原始凭证/04_步骤二_214508.png",
-    "data/盲测原始凭证/05_步骤二_214811.png", "data/盲测原始凭证/06_步骤二_215216.png",
+    "data/盲测包_20条_1比1_模型分数_第1轮后再看.csv", "data/盲测包_20条_1比1_真值密钥.csv",
     "data/旧391口径/评测结果_三档对照.csv", "data/旧391口径/评测结果_分组审计.csv",
     "data/旧391口径/评测结果_20条错因归类.csv", "data/旧391口径/评测结果_混淆矩阵与指标.txt",
 ]
 
+# 数据测验表/：考卷制全流程（01 考卷 → 05 判卷程序 → 06/07/08 结果 + 结果 docx）
 dt_files = [
     "数据测验表/00_说明.md",
     "数据测验表/01_考卷_给AI作答.csv",
@@ -51,6 +45,7 @@ dt_files = [
     "数据测验表/数据测验表_最终结果.docx",
 ]
 
+# 数据表/：不动（1:1 平衡数据表 + 两轮盲测卷 + 两个时点快照 + 4 张时间戳截图）
 dt2_files = [
     "数据表/00_本次改造说明.md",
     "数据表/阴阳师爆款预测_正式样本_156条_1比1.xlsx",
