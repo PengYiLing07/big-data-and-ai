@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-一键复现评测脚本（课程 REFORMS 规范对齐版，2026-12-27）
+一键复现评测脚本（课程 REFORMS 规范对齐版，2026-12-27；2026-12-31 起默认用 1:1 平衡 156 条主表，加 --legacy 复现旧 391 条口径）
 
 运行：python run_eval.py
 零第三方依赖（纯标准库），固定切分规则与参数，锁死测试集只评一次。
@@ -13,7 +13,8 @@
   y（发布后结果，严禁入 X）= 点赞 / 评论 / 收藏（仅用于打标与核验）
 
 两套标签口径并列报告：
-  A. 绝对口径（391 条均衡主表）：热度分序（三项归一化求和）前 20% = 78 条（阈值 0.2359）
+  A. 绝对口径（默认 156 条 1:1 平衡主表：78 爆 + 78 非，标签取表内「爆款标签(1爆/0非)」列，
+     即原 391 条热度分序前 20%；--legacy 时走旧 391 条主表现算前 20% = 78 条）
   B. 相对口径（新增，回应「相对同账号此前历史中位数倍率」）：
      同账号此前历史中位数倍率 >= 2.0，仅对有同账号更早历史的子集打标
 
@@ -38,10 +39,14 @@ import datetime
 import math
 import random
 import statistics
+import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 
-DATA = Path(__file__).parent / "data" / "bilibili_videos.csv"
+LEGACY = "--legacy" in sys.argv                       # True = 旧 391 条主表口径（历史评测复现）
+DATA_391 = Path(__file__).parent / "data" / "bilibili_videos.csv"
+DATA_156 = Path(__file__).parent / "data" / "bilibili_videos_balance156.csv"
+DATA = DATA_391 if LEGACY else DATA_156               # 2026-12-31 起默认 156 条 1:1 平衡主表
 OUT = Path(__file__).parent / "data"
 
 HOT_RATIO = 0.20          # 绝对口径：热度分序前 20%
@@ -52,8 +57,8 @@ MAX_DF_RATIO = 0.6
 POWER = 2.0               # 文本似然比强度
 DAMP = 3.0                # 命中词数衰减
 TEST_RATIO = 0.30         # 时间切分：最近 30% 为锁死测试集
-THRESHOLD = 0.30          # 判定阈值（见报告阈值取舍说明，锁定不改）
-SEED = 20261227           # 盲测抽样固定种子
+THRESHOLD = 0.30 if LEGACY else 0.50   # 判定阈值：旧 391 口径 0.30；156 平衡口径 0.50（基率 50%）
+SEED = 20261227 if LEGACY else 20261231  # 盲测抽样固定种子
 METRICS = ["点赞量", "收藏量", "评论数"]
 
 
@@ -70,20 +75,29 @@ def load_rows():
         r["_date"] = datetime.date.fromisoformat(r["发布日期"][:10])
         for m in METRICS + ["播放量", "投币量", "分享数"]:
             r["_" + m] = float(r[m])
-        # 热度分序 = 三项各自 min-max 归一化求和（沿用真源口径）
-    bounds = {m: (min(r["_" + m] for r in rows), max(r["_" + m] for r in rows)) for m in METRICS}
+    if LEGACY:
+        bounds = {m: (min(r["_" + m] for r in rows), max(r["_" + m] for r in rows)) for m in METRICS}
+        for r in rows:
+            r["_heat"] = sum((r["_" + m] - bounds[m][0]) / (bounds[m][1] - bounds[m][0] or 1)
+                             for m in METRICS)
+    else:
+        # 156 平衡表：热度分序取表内列（原 391 底表口径归一化结果），爆款标签取显式标签列
+        for r in rows:
+            r["_heat"] = float(r["热度分序"])
+        assert len(rows) == 156, f"156 平衡表应为 156 条，实得 {len(rows)}"
+        assert sum(int(r["爆款标签(1爆/0非)"]) for r in rows) == 78, "156 平衡表应为 78 爆 78 非"
     for r in rows:
-        r["_heat"] = sum((r["_" + m] - bounds[m][0]) / (bounds[m][1] - bounds[m][0] or 1)
-                         for m in METRICS)
         r["_eng"] = r["_点赞量"] + r["_收藏量"] + r["_评论数"]
     kept = sorted([r for r in rows if (CAPTURE_DATE - r["_date"]).days >= OBSERVE_DAYS],
                   key=lambda r: (r["_date"], r["稳定编号"]))
     removed = len(rows) - len(kept)
+    if not LEGACY:
+        assert len(kept) == 156, f"156 平衡表观察窗剔除后应仍为 156 条，实得 {len(kept)}"
 
-    # 绝对标签：全部 kept 按热度分序前 20%
+    # 绝对标签：156 用显式标签列（= 原 391 热度分序前 20%）；391 按热度分序前 20% 现算
     cut = sorted([r["_heat"] for r in kept], reverse=True)[round(len(kept) * HOT_RATIO) - 1]
     for r in kept:
-        r["y_abs"] = 1 if r["_heat"] >= cut else 0
+        r["y_abs"] = (1 if r["_heat"] >= cut else 0) if LEGACY else int(r["爆款标签(1爆/0非)"])
 
     # 相对标签：同账号严格更早历史互动中位数倍率（仅对有更早历史的打标）
     by_up = defaultdict(list)
@@ -231,6 +245,12 @@ def fmt_cm(c):
 # 4. 时间切分 + 5 折 GroupKFold
 # ----------------------------------------------------------------------------
 def time_split(rows):
+    # 156 平衡表：按表内分层切分列（train+validation=开发，test_locked=锁死测试）；旧 391 表仍按时间切分
+    if not LEGACY and rows and "切分" in rows[0]:
+        tr = [r for r in rows if r["切分"] in ("train", "validation")]
+        te = [r for r in rows if r["切分"] == "test_locked"]
+        if tr and te:
+            return tr, te
     n = len(rows)
     k = round(n * (1 - TEST_RATIO))
     return rows[:k], rows[k:]
@@ -262,7 +282,11 @@ def run_one_cohort(subset, label_key, cohort_name, lines):
     tr, te = time_split(subset)
     lines.append(f"\n### {cohort_name}｜时间切分（开发/训练 {len(tr)} 条，锁死测试 {len(te)} 条，"
                  f"测试集正例 {sum(r['y'] for r in te)} 条）")
-    lines.append(f"打标口径：{'热度分序前 20%（绝对）' if label_key == 'y_abs' else f'同账号此前历史中位数倍率 >= {REL_RATIO_THR}（相对）'}")
+    if label_key == "y_abs":
+        _lab = "热度分序前 20%（绝对，旧 391 表口径）" if LEGACY else "表内「爆款标签(1爆/0非)」列（= 原 391 热度分序前 20%，1:1 平衡抽样 78 爆 + 78 非）"
+    else:
+        _lab = f"同账号此前历史中位数倍率 >= {REL_RATIO_THR}（相对）"
+    lines.append(f"打标口径：{_lab}")
 
     ladder_rows = []
     test_scores = {}
@@ -338,8 +362,14 @@ def main():
     lines.append("=" * 90)
     lines.append("《阴阳师》选题潜力初筛分类器 · 合规评测结果（run_eval.py 一键复现）")
     lines.append("=" * 90)
+    fprintf = "默认：156 条 1:1 平衡主表" if not LEGACY else " --legacy：旧 391 条主表"
+    lines.append(f"数据来源：" + (f"data/bilibili_videos_balance156.csv（156 条 = 78 爆 + 78 非，1:1，种子 20261231）" if not LEGACY
+                                else f"data/bilibili_videos.csv（391 条均衡重采底表，种子 20261227）"))
     lines.append(f"原始采集 {len(raw)} 条 → 观察窗({OBSERVE_DAYS}天)剔除 {removed} 条 → 有效 {len(kept)} 条")
-    lines.append(f"采集截止 {CAPTURE_DATE} | 切分：时间(前 {1-TEST_RATIO:.0%} 训练 / 后 {TEST_RATIO:.0%} 锁死测试) + 5折GroupKFold(按账号)")
+    if LEGACY:
+        lines.append(f"采集截止 {CAPTURE_DATE} | 切分：时间(前 {1-TEST_RATIO:.0%} 训练 / 后 {TEST_RATIO:.0%} 锁死测试) + 5折GroupKFold(按账号)")
+    else:
+        lines.append(f"采集截止 {CAPTURE_DATE} | 切分：表内分层切分(train+validation=开发 / test_locked=锁死测试) + 5折GroupKFold(按账号)")
     lines.append(f"阈值 {THRESHOLD:.2f}（锁定） | 随机种子 {SEED} | 零第三方依赖 | X 仅发布前信息，y 仅发布后互动")
     lines.append(f"绝对口径爆款阈值：热度分序 >= {cut:.4f}，正例 {sum(r['y_abs'] for r in kept)}/{len(kept)}")
     rel = [r for r in kept if r["y_rel"] is not None]
@@ -372,53 +402,53 @@ def main():
         w = csv.writer(f)
         w.writerow(["口径", "稳定编号", "错型", "模型概率", "真实标签", "标题", "错因归类"])
         w.writerows(err20[:20])
-    lines.append(f"\n  错因归类已导出 20 条 → data/评测结果_20条错因归类.csv")
+    lines.append(f"\n  错因归类已导出 {len(err20[:20])} 条 → data/评测结果_20条错因归类.csv")
 
-    # 盲测包：从绝对口径锁死测试集抽 20 条匿名样本（不含标签与模型概率）
-    # 保护：若该文件已含本人填写的答案（「人工独立判断」非空），跳过覆盖，防止一键复现冲掉盲测原始记录
-    _, te_abs = time_split(kept)
-    rnd = random.Random(SEED)
-    pick = rnd.sample(te_abs, min(20, len(te_abs)))
-    blind_path = OUT / "盲测包_20条匿名样本.csv"
-    already_filled = False
-    if blind_path.exists():
-        try:
-            with blind_path.open(encoding="utf-8-sig", newline="") as f:
-                for row in csv.DictReader(f):
-                    if (row.get("人工独立判断(1爆/0非)") or "").strip():
-                        already_filled = True
-                        break
-        except Exception:
-            already_filled = False
-    if already_filled:
-        lines.append("  盲测包_20条匿名样本.csv 已含本人填写答案 → 跳过覆盖（保护盲测原始记录）")
+    # 盲测包：旧 391 模式仍从锁死测试集抽 20 条匿名样本；156 模式不写（盲测包由 build_blind_pack_1to1.py 专门生成）
+    if LEGACY:
+        _, te_abs = time_split(kept)
+        rnd = random.Random(SEED)
+        pick = rnd.sample(te_abs, min(20, len(te_abs)))
+        blind_path = OUT / "盲测包_20条匿名样本.csv"
+        already_filled = False
+        if blind_path.exists():
+            try:
+                with blind_path.open(encoding="utf-8-sig", newline="") as f:
+                    for row in csv.DictReader(f):
+                        if (row.get("人工独立判断(1爆/0非)") or "").strip():
+                            already_filled = True
+                            break
+            except Exception:
+                already_filled = False
+        if already_filled:
+            lines.append("  盲测包_20条匿名样本.csv 已含本人填写答案 → 跳过覆盖（保护盲测原始记录）")
+        else:
+            with blind_path.open("w", encoding="utf-8-sig", newline="") as f:
+                w = csv.writer(f)
+                w.writerow(["匿名编号", "标题", "简介(前80字)", "账号此前历史档", "发布季度",
+                            "人工独立判断(1爆/0非)", "耗时(秒)", "看模型建议后重判(1/0)", "盲信偏差或纠偏说明"])
+                for i, r in enumerate(pick, 1):
+                    w.writerow([f"M{i:02d}", r["标题"], r.get("简介", "")[:80],
+                                "有历史" if r["_hist_med"] else "无历史", f"Q{(r['_date'].month-1)//3+1}",
+                                "", "", "", ""])
+            lines.append(f"  盲测包已导出 {len(pick)} 条匿名样本 → data/盲测包_20条匿名样本.csv（不含标签与概率，供纯人工独立判断）")
     else:
-        with blind_path.open("w", encoding="utf-8-sig", newline="") as f:
-            w = csv.writer(f)
-            w.writerow(["匿名编号", "标题", "简介(前80字)", "账号此前历史档", "发布季度",
-                        "人工独立判断(1爆/0非)", "耗时(秒)", "看模型建议后重判(1/0)", "盲信偏差或纠偏说明"])
-            for i, r in enumerate(pick, 1):
-                w.writerow([f"M{i:02d}", r["标题"], r.get("简介", "")[:80],
-                            "有历史" if r["_hist_med"] else "无历史", f"Q{(r['_date'].month-1)//3+1}",
-                            "", "", "", ""])
-        lines.append(f"  盲测包已导出 {len(pick)} 条匿名样本 → data/盲测包_20条匿名样本.csv（不含标签与概率，供纯人工独立判断）")
+        lines.append("  156 模式：盲测包 20 题由 build_blind_pack_1to1.py 生成（10 爆 + 10 非），此处不写盲测包。")
 
     # 阈值代价表（绝对口径档3）
     scores3, _ = sc_abs[3]
     labels3 = [r["y_abs"] for r in time_split(kept)[1]]
+    thr_list = [0.20, 0.30, 0.40, 0.50] if LEGACY else [0.30, 0.40, 0.50, 0.60]
     lines.append("\n  阈值取舍与岗位代价（绝对口径档3，锁死测试集）：")
-    for thr in [0.20, 0.30, 0.40, 0.50]:
+    for thr in thr_list:
         c = confusion(scores3, labels3, thr)
         lines.append(f"    t={thr:.2f}: Precision={c['prec']:.1%} Recall={c['rec']:.1%} "
                      f"FP={c['fp']}(白做脚本) FN={c['fn']}(漏掉真爆款) Macro-F1={c['macro']:.3f}")
-    thr_stats = {thr: confusion(scores3, labels3, thr) for thr in [0.20, 0.30, 0.40, 0.50]}
-    c30 = thr_stats[0.30]
-    c20, c40 = thr_stats[0.20], thr_stats[0.40]
+    thr_stats = {thr: confusion(scores3, labels3, thr) for thr in thr_list}
+    cthr = thr_stats[THRESHOLD]
     lines.append("  岗位取舍：剪辑实习生人力有限，多报=白做一条脚本（FP）、漏报=错失高传播选题（FN）。"
-                 f"t={THRESHOLD:.2f} 为锁定阈值（本数据集 Precision={c30['prec']:.1%}、Recall={c30['rec']:.1%}、"
-                 f"Macro-F1={c30['macro']:.3f}）；若岗位更怕漏报可下调至 t=0.20（Recall={c20['rec']:.1%}、"
-                 f"FN={c20['fn']}，但白做脚本增至 {c20['fp']} 条），若核实人力紧张则上调至 t=0.40"
-                 f"（FP 降至 {c40['fp']}、Precision={c40['prec']:.1%}）；最终立项须编辑人工拍板。")
+                 f"t={THRESHOLD:.2f} 为本版锁定阈值（Precision={cthr['prec']:.1%}、Recall={cthr['rec']:.1%}、"
+                 f"Macro-F1={cthr['macro']:.3f}）；其余阈值的代价见上表，最终立项须编辑人工拍板。")
 
     txt = "\n".join(lines) + "\n"
     (OUT / "评测结果_混淆矩阵与指标.txt").write_text(txt, encoding="utf-8")

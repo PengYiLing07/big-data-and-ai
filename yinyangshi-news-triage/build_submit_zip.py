@@ -16,7 +16,7 @@ root_files = [
     "build_report_pdf.py", "build_slides.py", "build_test_docx.py",
     "build_balance156.py", "build_blind_pack_1to1.py",
     "在线演示二维码.png", "在线演示二维码.svg", "在线演示页面截图.png",
-    "在线演示运行效果.gif", "运行效果_示例1_65.4.png", "运行效果_示例2_16.8.png",
+    "在线演示运行效果.gif", "运行效果_示例1_77.9.png", "运行效果_示例3_48.4.png",
 ]
 data_files = [
     "data/bilibili_videos.csv", "data/bilibili_videos_balance156.csv",
@@ -32,6 +32,8 @@ data_files = [
     "data/盲测原始凭证/01_步骤一_213417.png", "data/盲测原始凭证/02_步骤一_213735.png",
     "data/盲测原始凭证/03_步骤二_214500.png", "data/盲测原始凭证/04_步骤二_214508.png",
     "data/盲测原始凭证/05_步骤二_214811.png", "data/盲测原始凭证/06_步骤二_215216.png",
+    "data/旧391口径/评测结果_三档对照.csv", "data/旧391口径/评测结果_分组审计.csv",
+    "data/旧391口径/评测结果_20条错因归类.csv", "data/旧391口径/评测结果_混淆矩阵与指标.txt",
 ]
 
 dt_files = [
