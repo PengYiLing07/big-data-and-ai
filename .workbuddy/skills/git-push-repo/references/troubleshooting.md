@@ -136,3 +136,20 @@ git fetch origin        # 复核：值应保持不变，status 不再 ahead
 3. 公开仓库无需鉴权；私有仓库同样三条 URL 需要带 token。
 4. Gitee 等平台有对应接口（`/api/v5/repos/<owner>/<repo>/git/trees/<sha>?recursive=1`），思路一致。
 
+---
+
+## 十一、`github.com` 整体不可达但 `api.github.com` 可达时，如何推送（2026-12-31 实测）
+
+**现象**：`git push` 报 `ssh: connect to host github.com port 22: Connection refused`；HTTPS 报 `schannel: server closed abruptly` 或代理 `CONNECT tunnel failed, response 502`；`ssh -p 443 git@ssh.github.com` 被 `Connection reset`。同时 `curl https://api.github.com/user`（带 token）返回 200，`codeload.github.com` 也通。**结论：Git 协议端口被断，REST API 没断。**
+
+**可用脚本**：`<工作区>/.workbuddy/tmp/api_push_commit.py`（通用版；旧的一对一脚本 `api_push.py`/`api_push_fix.py` 为首次踩坑时的临时版）。流程：本地先 `git add` + `git commit` → 脚本校验 `远端 main == 本地 HEAD~1` → 对 `HEAD~1..HEAD` 改动文件逐个 `POST /git/blobs` → `POST /git/trees`（`base_tree` = 远端父提交的 tree，**不含删除项之外的旧条目**）→ `POST /git/commits`（parent = 远端 main）→ `PATCH /git/refs/heads/main`（`force:false`，fast-forward 即可）→ 最后让本地 `refs/heads/main`、`refs/remotes/origin/main` 指向 API 生成的同一个 SHA。
+
+**四个必须知道的坑**：
+
+1. **blob 必须取 git 对象内容，不能读工作区文件**。Windows `core.autocrlf=true` 下工作区是 CRLF、对象库是 LF，直接 `open(path,'rb').read()` 会导致远端 tree 与本地 tree 的 SHA 不同（全部文本文件 diff 变全行改动）。正确做法：`git cat-file blob HEAD:<path>` 取字节。
+2. **API 生成的 commit SHA 与本地不同**：GitHub 会把 commit message 的尾换行去掉、作者时区按传入的 `date` 保留（传 `%aI` 这种 `+08:00` 形式，存储为 `+0800`）。想让本地与远端**完全同 SHA**：用 `git hash-object -t commit -w --stdin` 按「tree/parent/author/committer（epoch +0800）/空行/message 不带尾换行」重建对象，再 `update-ref refs/heads/main <sha>`。脚本里已封装并断言 `== API 返回值`。
+3. **推完后 `git status` 报 `ahead N`**：又是第九节的 packed-refs 陈旧条目问题，按第九节处置（`update-ref` 后 `pack-refs --all`；若无效则手工 `mkdir -p .git/refs/remotes/origin && printf "<sha>\n" > .git/refs/remotes/origin/main && git pack-refs --all`）。
+4. **`PATCH /git/refs/heads/main` 的 `force`**：fast-forward（父提交就是远端当前 tip）必须传 `force:false`；只有纠正自己刚推错且确认远端 tip 仍是自己那次提交时才可用 `force:true`，并在汇报里向用户说明。
+
+**核对**：`GET /repos/<owner>/<repo>/commits/main` 看 `sha` 与 `files[]`；`GET /contents/<path>?ref=main` 确认新目录/文件真到了远端。
+
