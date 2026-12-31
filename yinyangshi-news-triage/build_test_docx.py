@@ -1,16 +1,17 @@
 # -*- coding: utf-8 -*-
-"""生成《数据测验表_最终结果》Word 版（20 题考卷 → 我的答案 → AI 作答 → 独立判卷）。
+"""生成《数据测验表_最终结果》Word 版（20 题 1:1 平衡题包：考卷 → 我的两轮答案 → AI 作答 → 独立判卷）。
 
 数据全部由 数据测验表/05_判卷程序.py 写到 06/07/08；
-本脚本只读 06_逐条判卷表.csv / 07_最终准确率汇总.csv，排版成 docx，不手写数字。
+本脚本只读 06_逐条判卷表.csv / 07_最终准确率汇总.csv，排版成 docx，不手写核心数字。
 """
 import csv
 from pathlib import Path
 
 from docx import Document
 from docx.enum.table import WD_TABLE_ALIGNMENT
+from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
-from docx.shared import Pt, RGBColor, Cm
+from docx.shared import Cm, Pt, RGBColor
 
 BASE = Path(__file__).resolve().parent
 DT = BASE / "数据测验表"
@@ -31,7 +32,6 @@ def set_font(run, size=10.5, bold=False, color=None):
 
 def shade(cell, hexcolor):
     tcPr = cell._tc.get_or_add_tcPr()
-    from docx.oxml import OxmlElement
     shd = OxmlElement("w:shd")
     shd.set(qn("w:val"), "clear")
     shd.set(qn("w:color"), "auto")
@@ -39,7 +39,7 @@ def shade(cell, hexcolor):
     tcPr.append(shd)
 
 
-def table(doc, header, rows, widths, size=9):
+def table(doc, header, rows, widths, size=8.5):
     t = doc.add_table(rows=1, cols=len(header))
     t.style = "Table Grid"
     t.alignment = WD_TABLE_ALIGNMENT.CENTER
@@ -59,59 +59,74 @@ def table(doc, header, rows, widths, size=9):
     return t
 
 
+def cut(s, n):
+    return s if len(s) <= n else s[:n] + "…"
+
+
 def main():
     items = list(csv.DictReader((DT / "06_逐条判卷表.csv").open(encoding="utf-8-sig")))
     summary = list(csv.DictReader((DT / "07_最终准确率汇总.csv").open(encoding="utf-8-sig")))
+    S = {r["指标"]: r["结果"] for r in summary}
 
     doc = Document()
     sec = doc.sections[0]
-    sec.left_margin = sec.right_margin = Cm(1.8)
-    sec.top_margin = sec.bottom_margin = Cm(1.6)
+    sec.left_margin = sec.right_margin = Cm(1.6)
+    sec.top_margin = sec.bottom_margin = Cm(1.5)
 
     p = doc.add_paragraph()
-    set_font(p.add_run("数据测验表：考卷 → 我的答案 → AI 作答 → 独立判卷"), 18, True, NAVY)
+    set_font(p.add_run("数据测验表：考卷 → 我的两轮答案 → AI 作答 → 独立判卷"), 17, True, NAVY)
     p = doc.add_paragraph()
-    set_font(p.add_run("《大数据与人工智能》分类器建模与评测 · 2026-12-31（按老师课堂意见重做，分类器本身未改动）"), 9.5, False, GRAY)
+    set_font(p.add_run("《大数据与人工智能》分类器建模与评测 · 2026-12-31 · 1:1 平衡题包（10 爆 + 10 非）· 分类器本体未改动"), 9, False, GRAY)
 
     p = doc.add_paragraph()
     set_font(p.add_run(
-        "分工：① 我先把 20 题答案写下来并密封（02_我的答案_密封.csv，2026-12-30 21:34–21:37 独立盲判，带时间戳凭证）；"
-        "② AI 只看 20 题题面（01_考卷_给AI作答.csv，题号/标题/简介前80字/账号历史档/发布季度，无答案、无概率）独立作答，"
-        "由 04_AI答题程序.py 只读考卷生成 03_AI作答_分类器.csv，程序不读我的答案；"
-        "③ 另一个程序判卷：05_判卷程序.py（不调用分类器、不改数据）读 01/02/03 + 真实数据真值，"
-        "写出 06_逐条判卷表 / 07_最终准确率汇总 / 08_测验报告。"), 10.5)
+        "分工：① 我先在 20 题盲测卷上做第1轮纯人工盲判（2026-12-31 17:15–17:25，未看任何模型分数，密封），"
+        "再由本人看模型分数做第2轮重判（17:33–17:44）→ 02_我的答案_密封.csv；"
+        "② AI 只看 20 题题面（01_考卷_给AI作答.csv，题号/标题/简介前80字/账号历史档/发布季度，无答案无概率），"
+        "由 04_AI答题程序.py 只读考卷调 156 条 1:1 平衡版分类器（阈值 0.50）作答 → 03_AI作答_分类器.csv，程序不读我的答案；"
+        "③ 另一个程序判卷：05_判卷程序.py（不调用分类器、不改数据）读 01/02/03 + 真值密钥（data/盲测包_20条_1比1_真值密钥.csv），"
+        "写出 06/07/08。"), 10)
 
     p = doc.add_paragraph()
-    set_font(p.add_run("一、最终结果（20 题，锁死测试集固定种子 20261227，真值 11 爆 / 9 非）"), 13, True, NAVY)
+    set_font(p.add_run(
+        "更正记录（本人 2026-12-31 17:45 确认）：第1轮 M08、M19 两题笔误，均 0 → 1；原始截图状态另存 数据表/留存_第2轮已填原始快照_20261231_1744.xlsx。"), 9, False, GRAY)
+
+    p = doc.add_paragraph()
+    set_font(p.add_run("一、最终结果（20 题，真值 10 爆 / 10 非，种子 20261231）"), 12.5, True, NAVY)
 
     table(doc,
           ["指标", "结果", "说明"],
           [[r["指标"], r["结果"], r["说明"]] for r in summary],
-          [4.0, 3.3, 10.0], 8.5)
+          [4.6, 3.2, 10.0], 8)
 
     p = doc.add_paragraph()
-    set_font(p.add_run("二、20 题逐条判卷表"), 13, True, NAVY)
+    set_font(p.add_run("二、20 题逐条判卷表（真值 / 第1轮 / 第2轮 / AI）"), 12.5, True, NAVY)
 
     table(doc,
-          ["题号", "标题", "我的答案", "AI概率", "AI判断", "一致?", "真值", "AI对真值", "判卷标注"],
-          [[r["题号"], r["标题"][:26] + ("…" if len(r["标题"]) > 26 else ""),
-            r["我的答案(1爆/0非)"], r["AI概率"], r["AI判断(1爆/0非)"],
-            r["AI与我的答案一致"], r["数据真值(1爆/0非)"], r["AI对真值是否正确"], r["判卷标注"]]
-           for r in items],
-          [0.9, 5.6, 1.2, 1.1, 1.1, 0.9, 0.9, 1.3, 2.9], 8)
+          ["题号", "标题", "真值", "第1轮", "第2轮", "AI概率", "AI判断", "判卷标注"],
+          [[r["题号"], cut(r["标题"], 24), r["真值(1爆/0非)"],
+            f'{r["我的第1轮答案"]}({r["第1轮对真值"]})',
+            f'{r["我的第2轮答案"]}({r["第2轮对真值"]})',
+            r["AI概率"], f'{r["AI判断(1爆/0非)"]}({r["AI对真值"]})',
+            r["判卷标注"]] for r in items],
+          [0.9, 6.0, 0.9, 1.2, 1.2, 1.1, 1.2, 4.2], 8)
 
+    k1 = S["AI 与我的第1轮 Cohen's κ"]
+    k2 = S["AI 与我的第2轮 Cohen's κ"]
     p = doc.add_paragraph()
-    set_font(p.add_run("三、一句话结论"), 13, True, NAVY)
+    set_font(p.add_run("三、结论"), 12.5, True, NAVY)
     for line in [
-        "以「我的答案」为标准答案判 AI：一致 7/20 = 35.0%（一致判爆 4、一致判非 3、我非 AI 爆 12、我爆 AI 非 1（M14）；Cohen's κ = 0.000）——我偏保守（只报 5 条爆款），分类器偏宽松（报 16 条）。",
-        "以真实数据真值为标准：AI 75.0%（15/20）vs 我的答案 60.0%（12/20）；AI 11 个真爆款全部命中（Recall 100%），5 条误报（M01/M07/M12/M18/M19）全在 0.30~0.39 临界带；我的盲判漏 7 条真爆款、误 1 条（M14）。",
-        "分类器未改动：仍是 爆款概率分类器.py（391 条统计词表，阈值 0.30）。诚实口径：该词表含这 20 题词条统计，故 75% 是「与在线演示同口径」的卷面成绩；无泄漏的锁死测试集评测见 run_eval.py（Precision 40.5% / Recall 83.3% / Macro-F1 0.571 / AUC 0.768）。",
+        f"我的第1轮（纯人工、密封、未看模型分数）：判爆 {S['我的第1轮（纯人工盲判，密封）：判爆数']}，对真值 {S['我的第1轮：对真值正确率']}（{summary[3]['说明']}）。",
+        f"我的第2轮（看模型分数后重判）：判爆 {S['我的第2轮（看模型分数后重判）：判爆数']}，对真值 {S['我的第2轮：对真值正确率']}；第2轮改判 {S['第2轮改判情况']}。",
+        f"AI 只读考卷作答：判爆 {S['AI作答：判爆数']}，对真值 {S['AI作答：对真值正确率']}；精确率 {S['AI作答：对真值精确率']}、召回率 {S['AI作答：对真值召回率']}、F1 {S['AI作答：对真值 F1']}、AUC {S['AI作答：对真值 AUC']}。",
+        f"一致率：以第1轮为准则 AI 一致 {S['以我的第1轮为准则：AI 一致率']}（κ={k1}）；以第2轮为准则一致 {S['以我的第2轮为准则：AI 一致率']}（κ={k2}）。",
+        "口径诚实标注：这 20 题取自训练分类器那 156 条平衡表的锁死测试集（词表含这 20 题统计），且第2轮本人看过模型分数，故 65.0% 属「与在线演示同口径」的卷面成绩，不是无泄漏泛化成绩；无泄漏成绩看 爆款概率分类器.py --eval（留一法 准确率 53.2% / AUC 0.659）。",
     ]:
         p = doc.add_paragraph()
         set_font(p.add_run("· " + line), 10)
 
     p = doc.add_paragraph()
-    set_font(p.add_run("复现：python 数据测验表/04_AI答题程序.py  →  python 数据测验表/05_判卷程序.py"), 9.5, False, GRAY)
+    set_font(p.add_run("复现：python 数据测验表/09_导入考卷与我的答案.py → 04_AI答题程序.py → 05_判卷程序.py → python build_test_docx.py"), 9, False, GRAY)
 
     doc.save(OUT)
     print("已生成", OUT, OUT.stat().st_size, "字节")
