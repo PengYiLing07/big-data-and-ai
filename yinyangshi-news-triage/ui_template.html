@@ -271,7 +271,7 @@ footer{margin-top:40px;padding-top:20px;border-top:1px solid var(--line);
   <p class="sub">输入一个<b>还没做的新选题 / 新想法</b>，分类器基于 <b><span class="jn">—</span> 条真实 B 站视频</b>的历史数据，估计它<b>成为爆款的概率 XX%</b> —— 这是<b>发布前的预测</b>，不是查某个已发布话题有多爆。每个概率都能拆解、追溯到同类真实样本，<b>不含大模型主观判断</b>。面向「网易游戏新媒体剪辑实习生」岗的选题策划场景。</p>
   <div class="badges">
     <span class="badge hot"><b id="b-n">—</b> 条真实视频</span>
-    <span class="badge"><b id="b-hot">—</b> 条真实爆款（热度前 20%）</span>
+    <span class="badge"><b id="b-hot">—</b> 条平衡样本爆款（1:1 抽样）</span>
     <span class="badge"><span class="dot"></span> 数据来源：B 站公开数据 · 采集于 <b id="b-date">—</b></span>
     <span class="badge">纯统计 · 零第三方依赖 · 可复现</span>
   </div>
@@ -328,7 +328,7 @@ footer{margin-top:40px;padding-top:20px;border-top:1px solid var(--line);
       <h2><span class="num">02</span>它怎么算的</h2>
       <p class="desc">一句话：把「真实历史里同类选题的爆款率」合成当前概率。</p>
       <div class="sec-title">① 训练数据里「爆款」怎么定义</div>
-      <p style="font-size:13px;color:var(--ink2)"><span class="jn">—</span> 条真实视频，把<b>点赞量、评论数、收藏量</b>各自归一化后求和得「热度分序」，取<b>前 20%（<span class="jhot">—</span> 条）</b>为真实爆款（这是给历史视频打标签用的，不是让你查某条已发布视频有多爆）。客观统计结果，不是谁拍脑袋定的。</p>
+      <p style="font-size:13px;color:var(--ink2)">当前训练数据是 <b>1:1 平衡版 <span class="jn">—</span> 条</b>（<b>爆款 <span class="jhot">—</span> 条 + 非爆款 <span class="jcold">—</span> 条</b>）：先从原 391 条主表按「点赞量、评论数、收藏量各自归一化求和得热度分序，取<b>前 20%（78 条）</b>为真实爆款」，再全留 78 条爆款、随机抽 78 条非爆款配平（种子 20261231）。平衡后基线为 50%，所以概率是「1:1 样本口径」下与历史相似选题相比的相对高低，不等于全量 20% 的爆款率。客观统计结果，不是谁拍脑袋定的。</p>
       <div class="sec-title">② 从真实标题自动学词（不手写死关键词）</div>
       <p style="font-size:13px;color:var(--ink2)">程序自动把 <span class="jn">—</span> 条真实标题/简介切成 2~3 字词组，只保留出现 ≥2 次、且不是普遍词（≤60%）的 <b id="m-vocab">—</b> 个有区分力词条，逐词统计它在真实爆款 / 非爆款里的出现率。<b>不预设选题类型</b>，因此任意新想法都能匹配。</p>
       <div class="sec-title">③ 合成概率</div>
@@ -362,7 +362,7 @@ footer{margin-top:40px;padding-top:20px;border-top:1px solid var(--line);
   </div>
   <div class="card">
     <h2><span class="num">05</span><span class="jn">—</span> 条真实视频明细（训练数据来源）</h2>
-    <p class="desc">点击表头可排序；「真实爆款」为热度分序前 20% 的 <span class="jhot">—</span> 条。点标题旁链接可回原视频核对。</p>
+    <p class="desc">本表为 1:1 平衡抽样后的 <span class="jn">—</span> 条训练样本（爆款 <span class="jhot">—</span> 条 / 非爆款 <span class="jcold">—</span> 条）；「真实爆款」= 原 391 条主表热度分序前 20% 的 78 条。点标题旁链接可回原视频核对。</p>
     <div class="tbl-tools">
       <input type="text" id="q" placeholder="搜索标题 / 简介 / 编号">
       <select id="filt" style="font:inherit;font-size:13px;padding:10px 12px;border:1px solid var(--line2);border-radius:10px;background:#fcfbf8">
@@ -405,7 +405,7 @@ footer{margin-top:40px;padding-top:20px;border-top:1px solid var(--line);
     <div class="card note-card">
       <h3>算法与能力边界</h3>
       <ul>
-        <li><b>算法</b>：热度分序（三项 min-max 归一化求和）→ 前 20% 定真实爆款 → 自动学 2~3 字 n-gram 词条 → 命中词平均真实对数似然比 + 命中词数衰减 + 基线合成概率。代码见 <code>爆款概率分类器.py</code>。</li>
+        <li><b>算法</b>：热度分序（三项 min-max 归一化求和）→ 原 391 条前 20%（78 条）定真实爆款 → 1:1 平衡抽样 156 条（78 爆 + 78 非，种子 20261231）→ 自动学 2~3 字 n-gram 词条 → 命中词平均真实对数似然比 + 命中词数衰减 + 基线（50%）合成概率。代码见 <code>爆款概率分类器.py</code>。</li>
         <li><b>能</b>：输入任意还没发布的新选题 / 想法（不限预设类型），输出可追溯的「成为爆款概率 XX%」（发布前预测）；留一法验证；一键回溯最相似真实视频。</li>
         <li><b>不能</b>：不保证预测必然成真（留一法 AUC <span id="m-auc">—</span>、准确率 <span id="m-acc">—</span>、召回率 <span id="m-rec">—</span>，属于有区分度的可能性估计，不是定论）；不调用大模型打分；不替你完成人工标注、抽检核实与一致率计算。</li>
         <li><b>立场</b>：概率是「基于历史真实数据的可能性估计」，不是「已证实事实」，也不是模型臆测。</li>
@@ -445,6 +445,7 @@ $('m-base').textContent = pct(DATA.meta.base);
   document.querySelectorAll('.jn').forEach(e => e.textContent = n);
   document.querySelectorAll('.jn1').forEach(e => e.textContent = n - 1);
   document.querySelectorAll('.jhot').forEach(e => e.textContent = hot);
+  document.querySelectorAll('.jcold').forEach(e => e.textContent = cold);
   document.querySelectorAll('.jcold').forEach(e => e.textContent = cold);
   $('opt-all').textContent = '全部 ' + n + ' 条';
   $('opt-hot').textContent = '仅真实爆款（' + hot + ' 条）';
@@ -501,8 +502,8 @@ function prob(title, summary=''){
   return { p, up, down, n_hits: g.length, sims: sims.slice(0,5) };
 }
 
-function colorFor(p){ return p>=0.45 ? '#b23a2e' : (p>=0.20 ? '#a9842e' : '#2e7a68'); }
-function levelFor(p){ return p>=0.45 ? ['高','high'] : (p>=0.20 ? ['中','mid'] : ['低','low']); }
+function colorFor(p){ return p>=0.65 ? '#b23a2e' : (p>=0.50 ? '#a9842e' : '#2e7a68'); }
+function levelFor(p){ return p>=0.65 ? ['高','high'] : (p>=0.50 ? ['中','mid'] : ['低','low']); }
 
 function evRow(item, label, cls){
   const s = item.s;

@@ -6,13 +6,14 @@
 这是基于已有真实数据的，不是模型瞎说。」
 
 原理（纯统计，可追溯、可复现，零第三方依赖）：
-  1. 读 data/bilibili_videos.csv 全部真实 B 站视频的互动指标（点赞/评论/收藏）
-     压缩成序（热度分序）；取前 20% 作为「真实爆款」——客观统计结果，不是模型判断。
+  1. 读 data/bilibili_videos_balance156.csv（2026-12-31 1:1 平衡版：爆款 78 + 非爆款 78）：
+     爆款标签来自原 391 条主表热度分序（点赞/评论/收藏归一化求和）前 20%（排名 ≤ 78），
+     非爆款从其余 313 条随机抽 78 条配平。原 391 条底表 data/bilibili_videos.csv 保留不动。
   2. 从这些真实标题/简介里「自动学出」有区分力的 2~3 字 n-gram 词条
      （出现 2~60% 篇），逐词统计它在真实爆款 / 非爆款里的出现率。
      —— 不手写死固定关键词表，因此能覆盖任意新想法，而不是只对几种预设选题有反应。
   3. 输入任意新选题 → 取其命中词条的「平均真实对数似然比」，按命中词数衰减
-     后与全样本基线合成 P(爆款)。命中不到任何词条时诚实回落到全样本基线（当前 20.0%）。
+     后与全样本基线合成 P(爆款)。命中不到任何词条时诚实回落到全样本基线（1:1 平衡样本为 50.0%）。
   4. 每个概率都能拆开追溯到具体命中词条的真实爆款率，并列出最相似的真实视频
      （编号/标题/是否爆款/原视频 URL），绝不含大模型主观判断。
 
@@ -30,7 +31,10 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-DATA = Path(__file__).parent / "data" / "bilibili_videos.csv"
+DATA = Path(__file__).parent / "data" / "bilibili_videos_balance156.csv"
+REF_DATA = Path(__file__).parent / "data" / "bilibili_videos.csv"   # 原 391 条主表，仅用于 --metrics 的经验分位对照
+THRESHOLD = 0.50   # 1:1 平衡样本下的判爆阈值（基率 50%）
+LEVEL_HIGH = 0.65  # 报告等级：高 / 低 分界（中 = 0.50~0.65）
 HOT_RATIO = 0.20   # 爆款口径：热度分序前 20%
 MIN_DF = 3         # 词条至少出现在 3 条真实视频里（剔除只出现 2 次的噪声词）
 MAX_DF_RATIO = 0.6 # 词条最多出现在 60% 真实视频里（剔除「阴阳师」之类通用字）
@@ -53,13 +57,24 @@ def grams(s, ns=(2, 3)):
     return out
 
 
-def load_rows():
-    with DATA.open(encoding="utf-8-sig") as f:
+def load_rows(path=None):
+    """读建模主表。若表里带「爆款标签(1爆/0非)」列（1:1 平衡版）则直接用该列；
+    否则按旧口径 热度排名 <= round(n*HOT_RATIO) 现算（兼容原 391 条表）。"""
+    p = Path(path) if path else DATA
+    with p.open(encoding="utf-8-sig") as f:
         rows = list(csv.DictReader(f))
     for r in rows:
         r["热度分序"] = float(r["热度分序"])
-        r["is_hot"] = 1 if int(r["热度排名"]) <= round(len(rows) * HOT_RATIO) else 0
+        if "爆款标签(1爆/0非)" in r and str(r["爆款标签(1爆/0非)"]).strip() != "":
+            r["is_hot"] = int(r["爆款标签(1爆/0非)"])
+        else:
+            r["is_hot"] = 1 if int(r["热度排名"]) <= round(len(rows) * HOT_RATIO) else 0
     return rows
+
+
+def load_ref_rows():
+    """原 391 条主表（不参与训练；只用于 --metrics 模式里对照真实热度分位与前 20% 阈值）。"""
+    return load_rows(REF_DATA)
 
 
 class Trainer:
@@ -112,7 +127,7 @@ class Trainer:
 
 def report(t: Trainer, title: str, summary: str = ""):
     p, ev, sims = t.prob(title, summary)
-    level = "高" if p >= 0.45 else ("中" if p >= 0.20 else "低")
+    level = "高" if p >= LEVEL_HIGH else ("中" if p >= THRESHOLD else "低")
     print("=" * 66)
     print(f"选题：{title}")
     if summary:
@@ -169,11 +184,12 @@ def score_metrics(like, comment, fav, bounds, metrics):
 
 
 def report_metrics(t: Trainer, like, comment, fav):
-    """给一条真实视频的点赞/评论/收藏，按全部真实数据的经验分布算概率与分类。"""
-    bounds, metrics = load_metric_bounds(t.rows)
+    """给一条真实视频的点赞/评论/收藏，按原 391 条真实数据的经验分布算分位与分类。"""
+    ref = load_ref_rows()
+    bounds, metrics = load_metric_bounds(ref)
     s = score_metrics(like, comment, fav, bounds, metrics)
     real_scores = [score_metrics(float(r["点赞量"]), float(r["评论数"]), float(r["收藏量"]),
-                                 bounds, metrics) for r in t.rows]
+                                 bounds, metrics) for r in ref]
     below = sum(1 for x in real_scores if x <= s)
     pct = below / len(real_scores)
     hot_cut = sorted(real_scores, reverse=True)[round(len(real_scores) * HOT_RATIO) - 1]
@@ -198,7 +214,7 @@ def evaluate(rows):
         p, _, _ = t.prob(r["标题"], r.get("简介", ""))
         scores.append(p)
         labels.append(r["is_hot"])
-    thr = 0.30
+    thr = THRESHOLD
     pred = [1 if s >= thr else 0 for s in scores]
     tp = sum(1 for p, y in zip(pred, labels) if p == 1 and y == 1)
     fp = sum(1 for p, y in zip(pred, labels) if p == 1 and y == 0)

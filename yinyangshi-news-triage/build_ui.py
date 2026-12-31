@@ -25,7 +25,7 @@ def compute_eval(rows):
         p, _, _ = t.prob(r["标题"], r.get("简介", ""))
         scores.append(p)
         labels.append(r["is_hot"])
-    thr = 0.30
+    thr = clf.THRESHOLD
     pred = [1 if s >= thr else 0 for s in scores]
     tp = sum(1 for p, y in zip(pred, labels) if p == 1 and y == 1)
     fp = sum(1 for p, y in zip(pred, labels) if p == 1 and y == 0)
@@ -42,13 +42,14 @@ def compute_eval(rows):
 
 
 def main():
-    rows = clf.load_rows()
+    rows = clf.load_rows()          # 156 条 1:1 平衡样本
+    ref = clf.load_ref_rows()       # 原 391 条主表（仅用于热度分位/阈值对照）
     t = clf.Trainer(rows)
-    bounds, metrics = clf.load_metric_bounds(rows)
+    bounds, metrics = clf.load_metric_bounds(ref)
 
-    # 真实热度分序分布（与 report_metrics 同口径）
+    # 真实热度分序分布（按原 391 条主表口径；与 report_metrics 同口径）
     real_scores = [clf.score_metrics(float(r["点赞量"]), float(r["评论数"]), float(r["收藏量"]),
-                                     bounds, metrics) for r in rows]
+                                     bounds, metrics) for r in ref]
     hot_cut = sorted(real_scores, reverse=True)[round(len(real_scores) * clf.HOT_RATIO) - 1]
 
     videos = [{
