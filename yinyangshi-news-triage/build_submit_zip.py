@@ -9,7 +9,8 @@
 打包口径（2026-12-31 用户定案「只留点名文件」）：包内严格只放上面三类点名文件 + 让它们「能跑、能核」的
 最小配套集，共 16 个文件，包内路径为根相对（不再套 yinyangshi-news-triage/ 目录层）：
 - 根目录：DATA_CARD.md、MODEL_CARD.md、README.md（含复现命令 python run_eval.py）、
-  可运行源代码（爆款概率分类器.py、run_eval.py）、评测与审计报告.pdf、12月31日汇报演示文稿.pptx；
+  可运行源代码（爆款概率分类器.py、run_eval.py）、评测与审计报告.pdf、
+  第七组_剪辑实习生选题助手_演示文稿.pptx（源：12月31日汇报演示文稿.pptx）；
 - data/：脱敏分析表（A 线 348 条主表、156 条 1:1 平衡主表、391 条底表）+ 结果表
   （三档对照 / 分组审计 / 错因归类 / 混淆矩阵与指标 / 抽检核实 A、B 线）。
 - 20 条盲测原始凭证已汇集进《评测与审计报告》PDF；`盲测原始凭证/` 文件夹、`数据测验表/` 文件夹、
@@ -26,7 +27,7 @@ out = base / "单人组_剪辑实习生选题助手_分类器建模与评测.zip
 root_files = [
     "README.md", "DATA_CARD.md", "MODEL_CARD.md",
     "爆款概率分类器.py", "run_eval.py",
-    "评测与审计报告.pdf", "12月31日汇报演示文稿.pptx",
+    "评测与审计报告.pdf",
 ]
 
 # ├─ 脱敏分析表与结果表（老师截图第 1 项要的「脱敏后的分析表与结果表」）
@@ -47,6 +48,8 @@ data_files = [
 pairs = []
 for f in root_files:
     pairs.append((f, f))
+# 汇报演示文稿：源文件沿用仓库名，包内按老师「组号_项目简称_演示文稿」命名
+pairs.append(("12月31日汇报演示文稿.pptx", "第七组_剪辑实习生选题助手_演示文稿.pptx"))
 for src, dst in data_files:
     pairs.append((src, dst))
 
