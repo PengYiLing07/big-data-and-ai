@@ -159,31 +159,52 @@ bullets(s, Inches(0.6), Inches(4.2), Inches(12.1), Inches(2.9), [
     ("阈值取舍：", "t=0.30 锁定保 Recall 83.3%(只漏 6 条真爆款)；本版 Macro-F1 最高在 t=0.40(0.739)，按人力取舍。"),
 ], 13)
 
-# ===== 5 在线演示（分类器网页） =====
+# ===== 5 在线演示（分类器网页，动图演示运行效果） =====
 s = add_slide(); header(s, "可交互演示：分类器网页（扫码即用）", "04")
-SHOT = BASE / "在线演示页面截图.png"
+GIF = BASE / "在线演示运行效果.gif"
 QR = BASE / "在线演示二维码.png"
-pw = Inches(6.45); ph = int(pw * 1770 / 2040)
-rect(s, Inches(0.45), Inches(1.1), pw + Inches(0.14), ph + Inches(0.14), RGBColor(0xD8,0xE0,0xE8))
-s.shapes.add_picture(str(SHOT), Inches(0.52), Inches(1.17), width=pw, height=ph)
+gw = Inches(5.5); gh = int(gw * 629 / 620)
+rect(s, Inches(0.45), Inches(1.05), gw + Inches(0.14), gh + Inches(0.14), RGBColor(0xD8,0xE0,0xE8))
+s.shapes.add_picture(str(GIF), Inches(0.52), Inches(1.12), width=gw, height=gh)
 # 右侧二维码与链接
-rect(s, Inches(7.35), Inches(1.25), Inches(2.3), Inches(2.3), WHITE, RGBColor(0xC9,0xD5,0xE0))
-s.shapes.add_picture(str(QR), Inches(7.44), Inches(1.34), width=Inches(2.12), height=Inches(2.12))
-txt(s, Inches(9.9), Inches(1.26), Inches(3.0), Inches(0.32), "扫码即开 · 手机电脑都能用", 11.5, True, NAVY)
-txt(s, Inches(9.9), Inches(1.6), Inches(3.05), Inches(0.8),
+rect(s, Inches(6.45), Inches(1.25), Inches(2.02), Inches(2.02), WHITE, RGBColor(0xC9,0xD5,0xE0))
+s.shapes.add_picture(str(QR), Inches(6.53), Inches(1.33), width=Inches(1.86), height=Inches(1.86))
+txt(s, Inches(8.65), Inches(1.26), Inches(4.1), Inches(0.32), "扫码即开 · 手机电脑都能用", 11.5, True, NAVY)
+txt(s, Inches(8.65), Inches(1.6), Inches(4.1), Inches(0.8),
     "https://pengyiling07.github.io/\nbig-data-and-ai/", 11, True, BLUE, line_spacing=1.15)
-txt(s, Inches(9.9), Inches(2.5), Inches(3.05), Inches(0.9),
+txt(s, Inches(8.65), Inches(2.5), Inches(4.1), Inches(0.9),
     "永久链接（GitHub Pages 托管），不依赖任何短链服务或临时沙箱，不会过期；二维码同时印在报告封面与仓库 网址与出处清单。", 9.5, False, GRAY, line_spacing=1.25)
-bullets(s, Inches(7.3), Inches(3.8), Inches(5.5), Inches(2.7), [
+bullets(s, Inches(6.45), Inches(3.55), Inches(6.4), Inches(2.9), [
+    ("放映即自动播放：", "左侧动图由真实运行录制——依次点示例 1 / 2 / 6，概率 65.4% → 16.8% → 57.8%；下一页是静态对照与词条依据。"),
     ("能做什么：", "输入一个还没发布的新选题 / 脚本想法，实时输出它成为爆款的概率，并列出命中的可追溯词条与最相似的真实历史视频。"),
-    ("示例：", "输入「打算做一期新式神 CG 混剪，请知名声优配音」→ 65.4%（偏向爆款），下方可展开命中词条「神 cg」与真实样本依据。"),
     ("口径一致：", "线上页面与 run_eval.py 用同一套 391 条真实视频拟合权重（种子 20261227）；输入只在浏览器本地计算，不上传任何文字。"),
-], 12, gap=9)
-txt(s, Inches(7.3), Inches(6.4), Inches(5.5), Inches(0.55),
+], 11.5, gap=8)
+txt(s, Inches(6.45), Inches(6.45), Inches(6.4), Inches(0.55),
     "页面源码在仓库 gh-pages 分支；离线单文件 HTML 同存 yinyangshi-news-triage/，断网也能演示。", 10, False, GRAY)
 
-# ===== 6 分组审计 =====
-s = add_slide(); header(s, "分组误差审计与边界清单", "05")
+# ===== 6 实际运行效果对照 =====
+s = add_slide(); header(s, "实际运行效果：换个选题，概率从 65.4% 到 16.8%", "05")
+for k, (fn, cap) in enumerate([
+    ("运行效果_示例1_65.4.png", "示例 1：新式神CG混剪，请知名声优配音 → 65.4%（可能性：高）"),
+    ("运行效果_示例2_16.8.png", "示例 2：玩家访谈，聊聊老玩家这五年 → 16.8%（可能性：低）"),
+]):
+    iw = Inches(3.55); ih = int(iw * 993 / 978)
+    x = Inches(0.45) + k * (iw + Inches(0.18))
+    rect(s, x - Inches(0.06), Inches(1.12), iw + Inches(0.12), ih + Inches(0.12), RGBColor(0xD8,0xE0,0xE8))
+    s.shapes.add_picture(str(BASE / fn), x, Inches(1.18), width=iw, height=ih)
+    txt(s, x, Inches(1.18) + ih + Inches(0.06), iw, Inches(0.5), cap, 9.5, True, NAVY, line_spacing=1.15)
+bullets(s, Inches(7.85), Inches(1.2), Inches(5.0), Inches(4.2), [
+    ("同一套权重：", "只改输入文字，不动任何参数；全样本基线 19.9%（391 条中 78 条爆款）。"),
+    ("65.4% 怎么来的：", "命中 6 条推高词条——「神cg」真实 17 条/爆款 14 条=82.4%、「式神c」14/11=78.6%、「神c」22/16=72.7%、「配音」6/4=66.7%、「cg」67/30=44.8%、「混剪」13/4=30.8%。"),
+    ("16.8% 怎么来的：", "只命中 1 条拉低词条「玩家」——真实 5 条、爆款 0 条 = 0.0%，把概率拉到基线以下。"),
+    ("可核查：", "每条词条都写明真实条数与爆款数；页面底部可展开最相似真实视频回 B 站核对。"),
+], 11, gap=8)
+rect(s, Inches(0.45), Inches(5.72), Inches(12.4), Inches(0.82), LIGHT)
+txt(s, Inches(0.7), Inches(5.8), Inches(11.9), Inches(0.68),
+    "现场演示路径：扫码打开 → 输入任意选题 → 点「预测成为爆款的概率」；结果在浏览器本地算出（不联网、不上传）；同一页还可切换到「数据看板」「方法与合规」两栏。", 11.5, True, NAVY, anchor=MSO_ANCHOR.MIDDLE, line_spacing=1.2)
+
+# ===== 7 分组审计 =====
+s = add_slide(); header(s, "分组误差审计与边界清单", "06")
 table(s, Inches(0.55), Inches(1.25), Inches(12.2), Inches(1.9), [
     ["口径", "子群体", "样本数", "误报率 FP", "漏报率 FN", "Macro-F1"],
     ["绝对", "官方号 UP_c1f978", "45", "100.0%(20/20)", "8.0%(2/25)", "0.338"],
@@ -198,7 +219,7 @@ bullets(s, Inches(0.6), Inches(3.4), Inches(12.1), Inches(3.7), [
 ], 13)
 
 # ===== 7 盲测 =====
-s = add_slide(); header(s, "20 条纯人工 vs 模型辅助盲测", "06")
+s = add_slide(); header(s, "20 条纯人工 vs 模型辅助盲测", "07")
 table(s, Inches(0.55), Inches(1.25), Inches(7.3), Inches(1.9), [
     ["口径", "准确率", "耗时"],
     ["纯人工独立判断", "60.0%(12/20)", "4.7 秒/条, 93 秒"],
@@ -224,7 +245,7 @@ for i, (fn, cap) in enumerate([
     txt(s, Inches(8.1), Inches(3.95 + i*2.5), Inches(4.8), Inches(0.3), cap, 10, False, GRAY)
 
 # ===== 8 现场抽问预案 =====
-s = add_slide(); header(s, "现场抽问三类问题 · 应答预案", "07")
+s = add_slide(); header(s, "现场抽问三类问题 · 应答预案", "08")
 bullets(s, Inches(0.6), Inches(1.35), Inches(12.1), Inches(5.7), [
     ("① 指 DATA_CARD 任一特征列：预测那一刻真的拿得到吗？",
      "\n　　→ 标题/简介、发布时段、内容形式、账号此前历史热度均在发布前已确定；点赞/评论/收藏只算 y，不入 X。"),
@@ -237,7 +258,7 @@ bullets(s, Inches(0.6), Inches(1.35), Inches(12.1), Inches(5.7), [
 ], 14, gap=10)
 
 # ===== 9 复现与提交 =====
-s = add_slide(); header(s, "一键复现与提交清单", "08")
+s = add_slide(); header(s, "一键复现与提交清单", "09")
 rect(s, Inches(0.55), Inches(1.25), Inches(12.2), Inches(0.8), LIGHT)
 txt(s, Inches(0.8), Inches(1.35), Inches(11.7), Inches(0.6),
     "一键复现：python run_eval.py（零第三方依赖，种子 20261227）—— 复算出三档阶梯、混淆矩阵、分组审计与 20 条错因", 14, True, NAVY, anchor=MSO_ANCHOR.MIDDLE)

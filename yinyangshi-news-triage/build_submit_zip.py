@@ -15,6 +15,7 @@ root_files = [
     "网易游戏新媒体剪辑实习生_作业准备说明.docx",
     "build_report_pdf.py", "build_slides.py",
     "在线演示二维码.png", "在线演示二维码.svg", "在线演示页面截图.png",
+    "在线演示运行效果.gif", "运行效果_示例1_65.4.png", "运行效果_示例2_16.8.png",
 ]
 data_files = [
     "data/bilibili_videos.csv", "data/爆款预测标注样本_模板.csv", "data/爆款预测标注样本_32条.csv",
