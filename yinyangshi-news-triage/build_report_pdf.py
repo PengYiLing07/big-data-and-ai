@@ -87,7 +87,7 @@ if QR.exists():
                               ("TOPPADDING",(0,0),(-1,-1),3),("BOTTOMPADDING",(0,0),(-1,-1),3)]))
     S += [Spacer(1, 1.5*mm), demo]
 
-S += [Spacer(1, 1.5*mm), Paragraph("一、三档阶梯对照与混淆矩阵（156 条 1:1 平衡主表，锁死测试 31 条，阈值 t=0.50）", H1)]
+S += [Spacer(1, 1.5*mm), Paragraph("一、三档阶梯对照与混淆矩阵（156 平衡主表·锁死 31 条·t=0.50）", H1)]
 S += [Paragraph("绝对口径（156 条平衡主表，锁死测试 31 条 / 正例 16 条，种子 20261231）：", H2)]
 S += [tbl([
     ["档位", "Precision", "Recall", "Macro-F1", "Accuracy", "AUC", "TP/FP/FN/TN"],
