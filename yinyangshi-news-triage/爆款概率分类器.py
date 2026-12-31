@@ -6,9 +6,9 @@
 这是基于已有真实数据的，不是模型瞎说。」
 
 原理（纯统计，可追溯、可复现，零第三方依赖）：
-  1. 读 data/bilibili_videos_balance156.csv（2026-12-31 1:1 平衡版：爆款 78 + 非爆款 78）：
+  1. 读 data/分析表_爆款建模_156条_1比1.csv（2026-12-31 1:1 平衡版：爆款 78 + 非爆款 78）：
      爆款标签来自原 391 条主表热度分序（点赞/评论/收藏归一化求和）前 20%（排名 ≤ 78），
-     非爆款从其余 313 条随机抽 78 条配平。原 391 条底表 data/bilibili_videos.csv 保留不动。
+     非爆款从其余 313 条随机抽 78 条配平。原 391 条底表 data/分析表_爆款底表_391条.csv 保留不动。
   2. 从这些真实标题/简介里「自动学出」有区分力的 2~3 字 n-gram 词条
      （出现 2~60% 篇），逐词统计它在真实爆款 / 非爆款里的出现率。
      —— 不手写死固定关键词表，因此能覆盖任意新想法，而不是只对几种预设选题有反应。
@@ -31,8 +31,18 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-DATA = Path(__file__).parent / "data" / "bilibili_videos_balance156.csv"
-REF_DATA = Path(__file__).parent / "data" / "bilibili_videos.csv"   # 原 391 条主表，仅用于 --metrics 的经验分位对照
+_BASE = Path(__file__).parent / "data"
+
+def _pick(*names):
+    """按顺序取第一个存在的文件：优先提交包内名，再回落仓库原名（两处都能跑）。"""
+    for n in names:
+        p = _BASE / n
+        if p.exists():
+            return p
+    return _BASE / names[0]
+
+DATA = _pick("分析表_爆款建模_156条_1比1.csv", "bilibili_videos_balance156.csv")
+REF_DATA = _pick("分析表_爆款底表_391条.csv", "bilibili_videos.csv")   # 原 391 条主表，仅用于 --metrics 的经验分位对照
 THRESHOLD = 0.50   # 1:1 平衡样本下的判爆阈值（基率 50%）
 LEVEL_HIGH = 0.65  # 报告等级：高 / 低 分界（中 = 0.50~0.65）
 HOT_RATIO = 0.20   # 爆款口径：热度分序前 20%

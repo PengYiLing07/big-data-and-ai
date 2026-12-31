@@ -19,7 +19,10 @@ import openpyxl
 
 BASE = Path(__file__).resolve().parent
 ROOT = BASE.parent
-XLSX = ROOT / "数据表" / "盲测卷_20条_1比1_两轮.xlsx"
+# 仓库里在 数据表/，提交包里在 盲测原始凭证/ —— 两处都找
+_X1 = ROOT / "数据表" / "盲测卷_20条_1比1_两轮.xlsx"
+_X2 = ROOT / "盲测原始凭证" / "20条盲测卷_两轮（我填的原始卷）.xlsx"
+XLSX = _X1 if _X1.exists() else _X2
 
 FIX = {"M08": (1, "第1轮笔误 0→1（本人 2026-12-31 确认）"),
        "M19": (1, "第1轮笔误 0→1（本人 2026-12-31 确认）")}

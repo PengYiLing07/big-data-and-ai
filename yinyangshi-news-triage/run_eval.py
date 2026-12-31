@@ -28,10 +28,10 @@
   档3 上下文 + 文本：档2 + 标题/简介 n-gram 对数似然比
 
 输出（均在 data/ 下）：
-  评测结果_三档对照.csv
-  评测结果_混淆矩阵与指标.txt
-  评测结果_分组审计.csv
-  评测结果_20条错因归类.csv
+  结果表_三档对照.csv
+  结果表_混淆矩阵与指标.txt
+  结果表_分组审计.csv
+  结果表_错因归类.csv
   盲测包_20条匿名样本.csv  （供纯人工独立判断，不含标签与模型概率）
 """
 import csv
@@ -44,10 +44,22 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 LEGACY = "--legacy" in sys.argv                       # True = 旧 391 条主表口径（历史评测复现）
-DATA_391 = Path(__file__).parent / "data" / "bilibili_videos.csv"
-DATA_156 = Path(__file__).parent / "data" / "bilibili_videos_balance156.csv"
+_BASE = Path(__file__).parent / "data"
+
+
+def _pick(*names):
+    """按顺序取第一个存在的文件：优先提交包内名，再回落仓库原名（两处都能跑）。"""
+    for n in names:
+        p = _BASE / n
+        if p.exists():
+            return p
+    return _BASE / names[0]
+
+
+DATA_391 = _pick("分析表_爆款底表_391条.csv", "bilibili_videos.csv")
+DATA_156 = _pick("分析表_爆款建模_156条_1比1.csv", "bilibili_videos_balance156.csv")
 DATA = DATA_391 if LEGACY else DATA_156               # 2026-12-31 起默认 156 条 1:1 平衡主表
-OUT = Path(__file__).parent / "data"
+OUT = _BASE
 
 HOT_RATIO = 0.20          # 绝对口径：热度分序前 20%
 REL_RATIO_THR = 2.0       # 相对口径：同账号此前历史中位数倍率 >= 2.0
@@ -363,8 +375,8 @@ def main():
     lines.append("《阴阳师》选题潜力初筛分类器 · 合规评测结果（run_eval.py 一键复现）")
     lines.append("=" * 90)
     fprintf = "默认：156 条 1:1 平衡主表" if not LEGACY else " --legacy：旧 391 条主表"
-    lines.append(f"数据来源：" + (f"data/bilibili_videos_balance156.csv（156 条 = 78 爆 + 78 非，1:1，种子 20261231）" if not LEGACY
-                                else f"data/bilibili_videos.csv（391 条均衡重采底表，种子 20261227）"))
+    lines.append(f"数据来源：" + (f"data/分析表_爆款建模_156条_1比1.csv（156 条 = 78 爆 + 78 非，1:1，种子 20261231）" if not LEGACY
+                                else f"data/分析表_爆款底表_391条.csv（391 条均衡重采底表，种子 20261227）"))
     lines.append(f"原始采集 {len(raw)} 条 → 观察窗({OBSERVE_DAYS}天)剔除 {removed} 条 → 有效 {len(kept)} 条")
     if LEGACY:
         lines.append(f"采集截止 {CAPTURE_DATE} | 切分：时间(前 {1-TEST_RATIO:.0%} 训练 / 后 {TEST_RATIO:.0%} 锁死测试) + 5折GroupKFold(按账号)")
@@ -384,13 +396,13 @@ def main():
     all_ladder += l2; all_audit += a2; all_errs += e2
 
     # 写三档对照
-    with (OUT / "评测结果_三档对照.csv").open("w", encoding="utf-8-sig", newline="") as f:
+    with (OUT / "结果表_三档对照.csv").open("w", encoding="utf-8-sig", newline="") as f:
         w = csv.writer(f)
         w.writerow(["口径", "档位", "阈值", "Precision", "Recall", "Macro-F1", "Accuracy",
                     "AUC", "TP", "FP", "FN", "TN", "Precision分子/分母", "Recall分子/分母"])
         w.writerows(all_ladder)
     # 写分组审计
-    with (OUT / "评测结果_分组审计.csv").open("w", encoding="utf-8-sig", newline="") as f:
+    with (OUT / "结果表_分组审计.csv").open("w", encoding="utf-8-sig", newline="") as f:
         w = csv.writer(f)
         w.writerow(["口径", "审计维度", "子群体", "样本数", "误报率FP", "漏报率FN", "Macro-F1"])
         w.writerows(all_audit)
@@ -398,11 +410,11 @@ def main():
     err20 = [e for e in all_errs if e[0].startswith("绝对")][:20]
     if len(err20) < 20:
         err20 += [e for e in all_errs if e[0].startswith("相对")][:20 - len(err20)]
-    with (OUT / "评测结果_20条错因归类.csv").open("w", encoding="utf-8-sig", newline="") as f:
+    with (OUT / "结果表_错因归类.csv").open("w", encoding="utf-8-sig", newline="") as f:
         w = csv.writer(f)
         w.writerow(["口径", "稳定编号", "错型", "模型概率", "真实标签", "标题", "错因归类"])
         w.writerows(err20[:20])
-    lines.append(f"\n  错因归类已导出 {len(err20[:20])} 条 → data/评测结果_20条错因归类.csv")
+    lines.append(f"\n  错因归类已导出 {len(err20[:20])} 条 → data/结果表_错因归类.csv")
 
     # 盲测包：旧 391 模式仍从锁死测试集抽 20 条匿名样本；156 模式不写（盲测包由 build_blind_pack_1to1.py 专门生成）
     if LEGACY:
@@ -451,7 +463,7 @@ def main():
                  f"Macro-F1={cthr['macro']:.3f}）；其余阈值的代价见上表，最终立项须编辑人工拍板。")
 
     txt = "\n".join(lines) + "\n"
-    (OUT / "评测结果_混淆矩阵与指标.txt").write_text(txt, encoding="utf-8")
+    (OUT / "结果表_混淆矩阵与指标.txt").write_text(txt, encoding="utf-8")
     print(txt)
     print("已输出 5 个结果文件到 data/。")
 
