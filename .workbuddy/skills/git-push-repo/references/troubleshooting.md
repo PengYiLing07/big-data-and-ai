@@ -153,3 +153,21 @@ git fetch origin        # 复核：值应保持不变，status 不再 ahead
 
 **核对**：`GET /repos/<owner>/<repo>/commits/main` 看 `sha` 与 `files[]`；`GET /contents/<path>?ref=main` 确认新目录/文件真到了远端。
 
+---
+
+## 十二、用 API 合并 PR 后：merge commit 带 gpgsig，普通重建会失败（2026-12-31 实测 PR #4）
+
+**现象**：`PUT /pulls/<n>/merge` 合并后，`sync_refs_api.py` 穷举「message 尾换行 × author/committer 时区」重建 merge commit 全部 MISMATCH。原因：GitHub 代建的 merge commit 带 **GPG 签名（gpgsig 头）**，committer 是 `GitHub <noreply@github.com>`，不重建出 gpgsig 就永远对不上 SHA。
+
+**正确做法**（不必穷举）：
+1. `GET /repos/<owner>/<repo>/commits/<merge_sha>`，取 `commit.verification.payload`（被签名的提交原文：tree/parent/author/committer/空行/message）与 `commit.verification.signature`（armored PGP 签名）。
+2. 按 git commit 对象的 gpgsig 头格式插回去：把签名作 `"gpgsig " + sig.replace("\n", "\n ")`（换行后每行含空行都要加一个空格前缀），插在 committer 行之后、`\n\n` 与 message 之前：
+   ```python
+   head, body = payload.split("\n\n", 1)
+   raw = head + "\n" + "gpgsig " + sig.replace("\n", "\n ") + "\n\n" + body
+   ```
+3. `git hash-object -t commit -w --stdin` 喂 `raw`，返回 SHA 应等于 merge commit SHA（PR #4 实测 `85e2656…` 命中）。
+4. PR 分支 commit 本身（无签名）仍用第十一节第 2 条的穷举法重建；只有 merge commit 需要本体。
+
+**同一天踩的第二个坑**：`git checkout -b <newbranch>` 报 `No commits yet`／把全部文件变成 `new file` 的 root-commit 场景——根因还是第十一节第 3 条「`update-ref` 静默不写引用」：新分支引用没写盘，HEAD 被改成该分支名后变成 orphan。**别在这种状态下 `git commit`**（会造出 175 个文件的 root commit）。恢复：先手工写回引用文件（`.git/refs/heads/main`、`.git/refs/remotes/origin/main` 等）→ `git pack-refs --all` → 需要新分支时用 `git commit-tree <tree> -p <parent> -m <msg>` 再用 Python 写 `.git/refs/heads/<branch>` 与 `.git/HEAD`，最后 `pack-refs`。
+
