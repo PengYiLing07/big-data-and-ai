@@ -30,7 +30,7 @@ def st(name, size, bold=False, leading=None, align=TA_LEFT, color=colors.HexColo
 H1 = st("h1", 15, True, color=colors.HexColor("#0f3d5e"), space=4)
 H2 = st("h2", 11.5, True, color=colors.HexColor("#0f3d5e"), space=3)
 BODY = st("body", 9.3, leading=14, space=2)
-SMALL = st("small", 8.2, leading=12, color=colors.HexColor("#4b5563"), space=1)
+SMALL = st("small", 8.2, leading=11.2, color=colors.HexColor("#4b5563"), space=1)
 TITLE = st("title", 20, True, align=TA_CENTER, color=colors.HexColor("#0f3d5e"), space=6)
 SUB = st("sub", 10, align=TA_CENTER, color=colors.HexColor("#4b5563"), space=4)
 
@@ -58,21 +58,36 @@ S = []
 W = A4[0] - 36*mm
 
 # ===== 封面 =====
-S += [Spacer(1, 8*mm), Paragraph("《大数据与人工智能》分类器建模与评测", TITLE),
+S += [Spacer(1, 4*mm), Paragraph("《大数据与人工智能》分类器建模与评测", TITLE),
       Paragraph("评测与审计报告", st("t2", 16, True, align=TA_CENTER, color=colors.HexColor("#0f3d5e"), space=4)),
       Paragraph("项目：网易游戏剪辑实习生·阴阳师选题助手　|　对标岗位：网易游戏新媒体剪辑实习生（广州）", SUB),
-      Paragraph("单人独立完成　|　绝对口径 391 条真实 B 站视频　|　2026-12-30", SUB),
+      Paragraph("单人独立完成　|　绝对口径 391 条真实 B 站视频　|　2026-12-31 课堂汇报版", SUB),
       Spacer(1, 5*mm)]
+COV = st("cov", 8.3, leading=10.9)
 S += [tbl([
-    ["分析单元", "一行 = 1 条真实 B 站《阴阳师》视频（选题潜力初筛类）"],
-    ["样本与来源", "391 条，官号 100(25.6%) + 玩家自制 291，账号 198 个；B 站公开接口合规采集、脱敏"],
-    ["标签 y", "绝对口径：热度分序(点赞+评论+收藏归一化)前 20% = 78 条爆款，基线 19.9%；相对口径：同账号此前历史中位数倍率 ≥2.0，193 条可打标子集 / 40 正例"],
-    ["特征 X（零泄漏）", "仅发布前可得：标题/简介 2~3 字 n-gram、发布时段、内容形式、账号此前历史热度；点赞/评论/收藏/播放/投币/分享只用于打标与核验，禁入 X"],
-    ["切分与锁死", "时间切分：前 70% 训练(274) / 后 30% 锁死测试(117，正例 36)；辅以 5 折 GroupKFold(按账号)；随机种子 20261227"],
-    ["一键复现", "python run_eval.py（零第三方依赖）；参考 MODEL_CARD.md、DATA_CARD.md、README.md"],
+    [Paragraph("分析单元", COV), Paragraph("一行 = 1 条真实 B 站《阴阳师》视频（选题潜力初筛类）", COV)],
+    [Paragraph("样本与来源", COV), Paragraph("391 条，官号 100(25.6%) + 玩家自制 291，账号 198 个；B 站公开接口合规采集、脱敏", COV)],
+    [Paragraph("标签 y", COV), Paragraph("绝对口径：热度分序(点赞+评论+收藏归一化)前 20% = 78 条爆款，基线 19.9%；相对口径：同账号此前历史中位数倍率 ≥2.0，193 条可打标子集 / 40 正例", COV)],
+    [Paragraph("特征 X（零泄漏）", COV), Paragraph("仅发布前可得：标题/简介 2~3 字 n-gram、发布时段、内容形式、账号此前历史热度；点赞/评论/收藏/播放/投币/分享只用于打标与核验，禁入 X", COV)],
+    [Paragraph("切分与锁死", COV), Paragraph("时间切分：前 70% 训练(274) / 后 30% 锁死测试(117，正例 36)；辅以 5 折 GroupKFold(按账号)；随机种子 20261227", COV)],
+    [Paragraph("一键复现", COV), Paragraph("python run_eval.py（零第三方依赖）；参考 MODEL_CARD.md、DATA_CARD.md、README.md", COV)],
 ], [34*mm, W-34*mm], header=False, fontsize=8.3)]
 
-S += [Spacer(1, 5*mm), Paragraph("一、三档阶梯对照与混淆矩阵（同一锁死测试集，阈值 t=0.30）", H1)]
+QR = BASE / "在线演示二维码.png"
+if QR.exists():
+    demo = Table([[Image(str(QR), 21*mm, 21*mm),
+                   Paragraph("<b>可交互在线演示（永久链接，扫码即用）</b><br/>"
+                             "<font color='#1d6fa5'><b>https://pengyiling07.github.io/big-data-and-ai/</b></font><br/>"
+                             "GitHub Pages 静态托管，不依赖短链或临时沙箱；输入一个还没发布的新选题，实时输出它成为爆款的概率"
+                             "（391 条真实 B 站视频训练，与 run_eval.py 同口径）。", SMALL)]],
+                 colWidths=[25*mm, W-25*mm])
+    demo.setStyle(TableStyle([("VALIGN",(0,0),(-1,-1),"MIDDLE"),("BOX",(0,0),(-1,-1),0.5,colors.HexColor("#cbd5e1")),
+                              ("BACKGROUND",(0,0),(-1,-1),colors.HexColor("#f8fafc")),
+                              ("LEFTPADDING",(0,0),(-1,-1),4),("RIGHTPADDING",(0,0),(-1,-1),4),
+                              ("TOPPADDING",(0,0),(-1,-1),3),("BOTTOMPADDING",(0,0),(-1,-1),3)]))
+    S += [Spacer(1, 2*mm), demo]
+
+S += [Spacer(1, 3.5*mm), Paragraph("一、三档阶梯对照与混淆矩阵（同一锁死测试集，阈值 t=0.30）", H1)]
 S += [Paragraph("绝对口径（391 条，测试集 117 条 / 正例 36 条）：", H2)]
 S += [tbl([
     ["档位", "Precision", "Recall", "Macro-F1", "Accuracy", "AUC", "TP/FP/FN/TN"],
